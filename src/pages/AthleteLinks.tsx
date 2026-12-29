@@ -77,6 +77,9 @@ export default function AthleteLinks() {
                     </td>
                     <td className="p-2">{sets}</td>
                     <td className="space-x-3 p-2">
+                      {(sets > 0 || done) && (
+                        <Link to={`/athletes/${a.id}/liens/${r.id}`} className="font-medium underline">Réalisé</Link>
+                      )}
                       {canManage && !done && (
                         <button
                           type="button" className="underline" disabled={renew.isPending}
