@@ -1,26 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
 
-export type ThemePref = 'system' | 'light' | 'dark'
+export type ThemePref = 'light' | 'dark'
 
 const KEY = 'coachos-theme'
-const COLORS = { light: '#faf9f7', dark: '#0b0b0a' } as const
+const COLORS = { light: '#f6f6f2', dark: '#0e0f11' } as const
 
+/* Sombre par défaut ; une ancienne valeur « system » retombe sur sombre. */
 function read(): ThemePref {
   try {
-    const v = localStorage.getItem(KEY)
-    return v === 'light' || v === 'dark' ? v : 'system'
+    return localStorage.getItem(KEY) === 'light' ? 'light' : 'dark'
   } catch {
-    return 'system'
+    return 'dark'
   }
 }
 
-function resolve(pref: ThemePref): 'light' | 'dark' {
-  if (pref !== 'system') return pref
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-}
-
-function apply(pref: ThemePref) {
-  const t = resolve(pref)
+function apply(t: ThemePref) {
   document.documentElement.dataset.theme = t
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', COLORS[t])
 }
@@ -30,11 +24,6 @@ export function useTheme() {
 
   useEffect(() => {
     apply(pref)
-    if (pref !== 'system') return
-    const mq = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = () => apply('system')
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
   }, [pref])
 
   const setPref = useCallback((p: ThemePref) => {

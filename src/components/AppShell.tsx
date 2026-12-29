@@ -43,6 +43,14 @@ function readCollapsed(): boolean {
   }
 }
 
+function Brand() {
+  return (
+    <span className="font-display text-2xl font-extrabold uppercase leading-none tracking-tight">
+      Coach OS
+    </span>
+  )
+}
+
 export default function AppShell({ email, membership, roleLabel }: {
   email: string
   membership: Membership
@@ -75,10 +83,10 @@ export default function AppShell({ email, membership, roleLabel }: {
   const sidebar = (compact: boolean, inDrawer: boolean) => (
     <div className="flex h-full flex-col gap-4 p-3">
       <div className={`flex items-center gap-2 px-1 pt-1 ${compact ? 'justify-center' : ''}`}>
-        <div className="grid size-8 shrink-0 place-items-center rounded-xl bg-accent font-display text-lg font-bold text-accent-fg">
+        <div className="grid size-8 shrink-0 place-items-center rounded-xl bg-accent font-display text-lg font-extrabold text-accent-fg">
           C
         </div>
-        {!compact && <span className="font-display text-2xl font-bold tracking-tight">Coach OS</span>}
+        {!compact && <Brand />}
         {inDrawer && (
           <button
             type="button"
@@ -119,7 +127,7 @@ export default function AppShell({ email, membership, roleLabel }: {
           {!compact && (
             <div className="min-w-0 text-xs">
               <p className="truncate font-medium text-slate-900">{email}</p>
-              <p className="truncate text-slate-500">{membership.organizationName} · {roleLabel}</p>
+              <p className="label-mono truncate text-slate-500">{membership.organizationName} · {roleLabel}</p>
             </div>
           )}
         </div>
@@ -162,7 +170,7 @@ export default function AppShell({ email, membership, roleLabel }: {
         >
           <Menu className="size-6" />
         </button>
-        <span className="font-display text-2xl font-bold tracking-tight">Coach OS</span>
+        <Brand />
       </header>
 
       <aside
@@ -173,7 +181,7 @@ export default function AppShell({ email, membership, roleLabel }: {
 
       {drawer && (
         <div className="fixed inset-0 z-40 md:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setDrawer(false)} />
+          <div className="absolute inset-0 bg-black/60" onClick={() => setDrawer(false)} />
           <aside role="dialog" aria-modal="true" className="absolute inset-y-0 left-0 w-64 border-r bg-white">
             {sidebar(false, true)}
           </aside>
@@ -181,12 +189,12 @@ export default function AppShell({ email, membership, roleLabel }: {
       )}
 
       <div className={`flex min-h-screen flex-col ${collapsed ? 'md:pl-16' : 'md:pl-60'}`}>
-        <main className="flex-1 p-4 md:p-8">
+        <main className="coach-shell flex-1 p-4 md:p-8">
           <Suspense fallback={<p className="text-slate-500">Chargement…</p>}>
             <Outlet context={membership} />
           </Suspense>
         </main>
-        <footer className="border-t bg-white px-4 py-3 text-xs text-slate-500 md:px-8">
+        <footer className="label-mono border-t bg-white px-4 py-3 text-slate-500 md:px-8">
           Exercise data by{' '}
           <a href="https://repdb.co" target="_blank" rel="noreferrer" className="underline">RepDB (repdb.co)</a>
         </footer>
