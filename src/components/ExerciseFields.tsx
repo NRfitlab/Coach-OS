@@ -2,7 +2,7 @@ import ExerciseInfoButton from './ExerciseInfoButton'
 import { CodeCell } from './ModeBadge'
 import { useState, type FocusEvent, type KeyboardEvent } from 'react'
 import { useDeleteExercise, useUpdateExercise, type ExerciseData } from '../athletes/builder'
-import { absoluteLoadKg, type ReferenceValue } from '../domain/prescription'
+import { absoluteLoadKg, type LoadBasis, type ReferenceValue } from '../domain/prescription'
 import {
   forceOfPrescription, fromFields, latestOneRm, toFields, type ForceFields, type LoadMode,
 } from '../domain/prescriptionFields'
@@ -45,7 +45,8 @@ export function FieldsHeader() {
   )
 }
 
-export function FieldCells({ f, set, percentAvailable, abs, disabled, blurOnEnter }: {
+export function FieldCells({ f, set, percentAvailable, abs, disabled, blurOnEnter, defaultBasis = 'total' }: {
+  defaultBasis?: LoadBasis
   f: ForceFields
   set: (patch: Partial<ForceFields>) => void
   percentAvailable: boolean
@@ -79,6 +80,16 @@ export function FieldCells({ f, set, percentAvailable, abs, disabled, blurOnEnte
           )}
         </div>
         {abs && <p className="mt-0.5 text-xs text-slate-500">{abs}</p>}
+        {showValue && (
+          <label className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
+            <input
+              type="checkbox" disabled={disabled}
+              checked={(f.loadBasis || defaultBasis) === 'per_hand'}
+              onChange={(e) => set({ loadBasis: e.target.checked ? 'per_hand' : 'total' })}
+            />
+            kg par haltère
+          </label>
+        )}
       </div>
       <input aria-label="RPE" inputMode="decimal" className={CELL} disabled={disabled}
         value={f.rpe} onChange={(e) => set({ rpe: e.target.value })} onKeyDown={enter} />
@@ -96,8 +107,9 @@ export function FieldCells({ f, set, percentAvailable, abs, disabled, blurOnEnte
   )
 }
 
-export function FieldsLine({ code, ex, name, refs, refValues, canEdit }: {
+export function FieldsLine({ code, ex, name, refs, refValues, canEdit, defaultBasis }: {
   code: string; ex: ExerciseData; name: string; refs: Reference[]; refValues: ReferenceValue[]; canEdit: boolean
+  defaultBasis?: LoadBasis
 }) {
   const upd = useUpdateExercise()
   const del = useDeleteExercise()
@@ -145,7 +157,7 @@ export function FieldsLine({ code, ex, name, refs, refValues, canEdit }: {
         <span className="pt-1 font-medium">{name} {ex.exercise_id && <ExerciseInfoButton exerciseId={ex.exercise_id} />}</span>
         <FieldCells
           f={f} set={(patch) => setF({ ...f, ...patch })} percentAvailable={!!refId}
-          abs={absText(f, refId, refValues)} disabled={!canEdit} blurOnEnter
+          abs={absText(f, refId, refValues)} disabled={!canEdit} blurOnEnter defaultBasis={defaultBasis}
         />
         {canEdit ? (
           <button type="button" className="pt-1 text-left text-red-600" onClick={() => del.mutate(ex.id)}>Supprimer</button>

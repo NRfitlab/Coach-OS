@@ -1,4 +1,4 @@
-import { forcePrescription, intentionSchema, prescriptionSchema, type ForcePrescription } from './prescription'
+import { forcePrescription, intentionSchema, prescriptionSchema, type ForcePrescription, type LoadBasis } from './prescription'
 import type { ParseResult } from './prescriptionText'
 import type { Reference } from './reference'
 
@@ -13,12 +13,14 @@ export type ForceFields = {
   tempo: string
   rest: string
   intention: string
+  /** '' = valeur par défaut de l'exercice. */
+  loadBasis: '' | LoadBasis
 }
 
 export function defaultFields(hasOneRm: boolean): ForceFields {
   return {
     sets: '', reps: '', loadMode: hasOneRm ? 'percent' : 'kg', loadValue: '',
-    rpe: '', tempo: '', rest: '', intention: '',
+    rpe: '', tempo: '', rest: '', intention: '', loadBasis: '',
   }
 }
 
@@ -42,6 +44,7 @@ export function toFields(p: ForcePrescription): ForceFields {
     tempo: p.tempo ?? '',
     rest: p.restSeconds === undefined ? '' : String(p.restSeconds),
     intention: p.intention ?? '',
+    loadBasis: p.loadBasis ?? '',
   }
 }
 
@@ -112,6 +115,7 @@ export function fromFields(f: ForceFields, referenceId: string | null, base?: Fo
     ...(tempo ? { tempo } : {}),
     ...(rest !== undefined ? { restSeconds: rest } : {}),
     ...(intentionParsed?.success ? { intention: intentionParsed.data } : {}),
+    ...(f.loadBasis ? { loadBasis: f.loadBasis } : {}),
     ...(base?.note ? { note: base.note } : {}),
   })
   return res.success ? { ok: true, value: res.data } : fail(res.error.issues[0]?.message ?? 'Prescription invalide')

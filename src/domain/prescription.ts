@@ -45,8 +45,13 @@ const loadSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("rpe_only") }),
 ]);
 
+export const LOAD_BASES = ["total", "per_hand"] as const;
+export type LoadBasis = (typeof LOAD_BASES)[number];
+
 const base = {
   intention: intentionSchema.optional(),
+  /** Base de saisie de la charge choisie par le coach ; absente = valeur par défaut de l'exercice. */
+  loadBasis: z.enum(LOAD_BASES).optional(),
   note: z.string().max(500).optional(),
 };
 

@@ -89,6 +89,7 @@ export function powerFromFields(f: PowerFields, referenceId: string | null, base
     ...(height !== undefined ? { heightCm: height } : {}),
     ...(rpe !== undefined ? { rpe } : {}),
     ...(base?.intention ? { intention: base.intention } : {}),
+    ...(base?.loadBasis ? { loadBasis: base.loadBasis } : {}),
     ...(base?.note ? { note: base.note } : {}),
   })
   return res.success ? { ok: true, value: res.data } : fail(res.error.issues[0]?.message ?? 'Prescription invalide')

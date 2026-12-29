@@ -221,6 +221,7 @@ function BlockSection({
   })
   const style = { transform: CSS.Transform.toString(transform), transition }
   const runningIds = new Set(exercises.filter((e) => e.movement_slug === 'running').map((e) => e.id))
+  const basisById = new Map(exercises.map((e) => [e.id, e.load_basis]))
   const lines = [...b.workout_exercises].sort((x, y) => x.position - y.position)
   const nextEx = lines.reduce((m, x) => Math.max(m, x.position), 0) + 1
   const last = lines[lines.length - 1]
@@ -283,7 +284,10 @@ function BlockSection({
               ) : type === 'libre' ? (
                 <LibreLine code={code} ex={x} canEdit={canEdit} />
               ) : (
-                <FieldsLine code={code} ex={x} name={name} refs={refs} refValues={refValues} canEdit={canEdit} />
+                <FieldsLine
+                  code={code} ex={x} name={name} refs={refs} refValues={refValues} canEdit={canEdit}
+                  defaultBasis={x.exercise_id ? basisById.get(x.exercise_id) : undefined}
+                />
               )}
             </Fragment>
           )

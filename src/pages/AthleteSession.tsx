@@ -339,7 +339,10 @@ function SessionView({ token, data }: { token: string; data: Session }) {
               const name = line.nameFr ?? line.name ?? MODE_LABEL[mode]
               const text = describeLine(line.prescription, refs)
               const img = line.exerciseId ? images[line.exerciseId]?.[0] : undefined
-              const plan = planOf(line.prescription, refs)
+              const base = planOf(line.prescription, refs)
+              const plan = base && line.loadBasis === 'per_hand'
+                ? { ...base, fields: base.fields.map((f) => (f.key === 'loadKg' ? { ...f, unit: 'kg par haltère' } : f)) }
+                : base
               return (
                 <li key={line.id} className="space-y-3 rounded-lg border p-3">
                   <div className="flex gap-3">
