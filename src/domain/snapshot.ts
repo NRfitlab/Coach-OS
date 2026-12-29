@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { DetailData } from '../athletes/builder'
 import { BLOCK_KINDS } from './block'
+import { LOAD_BASES, type LoadBasis } from './prescription'
 import type { Reference } from './reference'
 
 export const SNAPSHOT_VERSION = 1
@@ -23,6 +24,10 @@ export const SnapshotSchema = z.object({
       exerciseId: z.string().nullable(),
       name: z.string().nullable(),
       nameFr: z.string().nullable(),
+      /** Base de saisie résolue à l'envoi (ligne, sinon exercice). Absente des snapshots antérieurs à 6b. */
+      loadBasis: z.enum(LOAD_BASES).optional(),
+      /** Exercice unilatéral : réalisé des deux côtés, reps saisies pour un côté. */
+      unilateral: z.boolean().optional(),
       prescription: z.unknown(),
     })),
   })),
@@ -37,7 +42,7 @@ export const SnapshotSchema = z.object({
   })),
 })
 export type Snapshot = z.infer<typeof SnapshotSchema>
-export type ExerciseName = { name: string; nameFr: string | null }
+export type ExerciseName = { name: string; nameFr: string | null; loadBasis: LoadBasis; unilateral: boolean }
 
 /** Toutes les chaînes d'une valeur JSON (les identifiants de références y figurent). */
 function collectStrings(x: unknown, out: Set<string>): void {
@@ -52,6 +57,11 @@ function withoutNote(p: unknown): unknown {
   const copy = { ...(p as Record<string, unknown>) }
   delete copy.note
   return copy
+}
+
+function lineBasis(p: unknown): LoadBasis | undefined {
+  const v = p && typeof p === 'object' ? (p as { loadBasis?: unknown }).loadBasis : undefined
+  return v === 'total' || v === 'per_hand' ? v : undefined
 }
 
 export function buildSnapshot(input: {
@@ -78,6 +88,8 @@ export function buildSnapshot(input: {
             exerciseId: x.exercise_id,
             name: n?.name ?? null,
             nameFr: n?.nameFr ?? null,
+            loadBasis: lineBasis(prescription) ?? n?.loadBasis ?? 'total',
+            unilateral: n?.unilateral ?? false,
             prescription,
           }
         }),

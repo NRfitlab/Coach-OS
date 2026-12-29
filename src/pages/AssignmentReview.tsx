@@ -124,6 +124,7 @@ export default function AssignmentReview() {
                 <p className="mt-1 text-slate-600">
                   Prescrit : {describeLine(l.prescription, refs) ?? '—'}
                   {target?.loadEstimated ? ' (charge estimée)' : ''}
+                  {l.loadBasis === 'per_hand' ? ' · kg par haltère' : ''}
                 </p>
                 {sets.length === 0 ? (
                   <p className="mt-2 text-slate-500">Aucune série saisie.</p>

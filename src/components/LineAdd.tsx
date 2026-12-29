@@ -242,6 +242,7 @@ export function LineAdd({
           <FieldCells
             f={ff} set={(patch) => setFf({ ...ff, ...patch })} percentAvailable={!!oneRm}
             abs={absText(ff, oneRm?.id ?? null, refValues)} disabled={false} blurOnEnter={false}
+            defaultBasis={picked?.load_basis}
           />
         )}
         <button disabled={add.isPending} className="rounded bg-slate-900 px-3 py-1 text-white disabled:opacity-50">

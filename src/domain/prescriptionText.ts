@@ -62,6 +62,7 @@ export function parseForce(text: string, referenceId: string | null, base?: Forc
   const res = forcePrescription.safeParse({
     mode: 'force', sets, reps, load, rpe, tempo, restSeconds: rest,
     ...(intention ? { intention } : {}),
+    ...(base?.loadBasis ? { loadBasis: base.loadBasis } : {}),
     ...(base?.note ? { note: base.note } : {}),
   })
   return res.success ? { ok: true, value: res.data } : fail(res.error.issues[0]?.message ?? 'Prescription invalide')

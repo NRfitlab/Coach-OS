@@ -72,7 +72,10 @@ export function useAthleteAssignments(athleteId: string | undefined) {
   })
 }
 
-const NameRow = z.object({ id: z.string(), name: z.string(), name_fr: z.string().nullable() })
+const NameRow = z.object({
+  id: z.string(), name: z.string(), name_fr: z.string().nullable(),
+  load_basis: z.enum(['total', 'per_hand']), unilateral: z.boolean(),
+})
 const PrevRow = z.object({
   id: z.string(),
   status: z.string(),
@@ -107,9 +110,11 @@ export function useCreateAssignment() {
       )]
       const names = new Map<string, ExerciseName>()
       if (ids.length > 0) {
-        const { data, error } = await supabase.from('exercises').select('id, name, name_fr').in('id', ids)
+        const { data, error } = await supabase.from('exercises').select('id, name, name_fr, load_basis, unilateral').in('id', ids)
         if (error) throw error
-        for (const e of z.array(NameRow).parse(data)) names.set(e.id, { name: e.name, nameFr: e.name_fr })
+        for (const e of z.array(NameRow).parse(data)) {
+          names.set(e.id, { name: e.name, nameFr: e.name_fr, loadBasis: e.load_basis, unilateral: e.unilateral })
+        }
       }
       const snapshot = buildSnapshot({ workout: w, names, refs: v.refs })
       if (snapshot.blocks.every((b) => b.lines.length === 0)) throw new Error('Séance vide : ajoutez un exercice.')

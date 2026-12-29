@@ -194,3 +194,18 @@ via Edge Function (jeton aléatoire, stocké haché, expiration, limité à une 
 - Série refusée par le serveur (400) : conservée localement, état « Refusée », à corriger et valider à nouveau.
 - Testé (navigateur de bureau, blocage de l'URL de la fonction) : validation hors ligne, persistance après rechargement, dernière valeur gagnante, fin de séance hors ligne, reprise automatique, lien révoqué avec file en attente.
 - Non testé ou limites : rechargement sans aucun réseau (5d-2) ; état « Refusée » ; effacement possible du stockage par Safari après environ 7 jours sans visite (non vérifié) ; images masquées hors ligne ; lien inactif à l'ouverture alors qu'une file existe (aucun message sur les données locales) ; comportement sur téléphone avec le site publié (à refaire après déploiement).
+
+## 6 — Charge, e1RM, rapport (décisions du 27-29/12/2026)
+
+- e1RM : Epley seule, `charge × (1 + reps/30)`, étiqueté « estimé », méthode `epley`. Calculé sur les séries de travail ; avertissement « fiabilité faible » au-delà de 10 reps. e1RM de séance = meilleur e1RM.
+- Base de saisie : `exercises.load_basis` ∈ {`total`, `per_hand`} (valeur par défaut), modifiable par ligne dans le builder (`prescription.loadBasis`, case « kg par haltère »). Résolue et copiée dans le snapshot (`lines[].loadBasis`), avec `lines[].unilateral`. Repli sur `exercises` pour les snapshots antérieurs.
+- Tonnage = charge × reps × (2 si `per_hand`) × (2 si unilatéral). Unilatéral : toujours réalisé des deux côtés, reps saisies pour un côté, sans mention à l'écran. e1RM calculé sur la charge et les reps saisies.
+- Exercices au poids du corps exclus du tonnage, suivis en reps et en secondes.
+- Rapport : préréglages mois civil et 4 semaines glissantes ; semaines du lundi, semaine coupée marquée « partielle ». Décompte des exercices en hausse, stables, en baisse (pas d'agrégat). Visible du coach, PDF partageable. Pas d'import Lyfta.
+- Référence 1RM : « Proposer une nouvelle référence » crée une ligne `athlete_references` (`method = 'estimated'`, `estimation_formula = 'epley'`), jamais de mise à jour automatique.
+
+### 6a — Prescrit contre réalisé
+Page `/athletes/:id/liens/:assignmentId` (lien « Réalisé » dans l'écran Liens dès qu'une série existe). Écart chiffré neutre (une seule couleur d'accent, sans vert/rouge), affiché au coach seulement, en force et en puissance. Charge en % recalculée avec la référence figée dans le snapshot.
+
+### 6b-1 — Base de saisie de la charge
+Migration `20261229000001_6b1_load_basis` (colonne, contrainte, 21 exercices communs en `per_hand`). Écran athlète : unité « kg par haltère » sur les lignes `per_hand`.
