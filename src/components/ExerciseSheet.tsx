@@ -10,6 +10,7 @@ import {
   ZONE_LABEL,
   labelOf,
 } from '../domain/exerciseLabels'
+import { ExerciseAnimation } from '../exercise-animations'
 import { formatDate, messageOf } from '../lib/utils'
 import ExerciseImages from './ExerciseImages'
 
@@ -85,6 +86,14 @@ export default function ExerciseSheet(props: {
           ))}
           {e.organization_id && <Chip>Personnalisé</Chip>}
         </div>
+
+        <ExerciseAnimation
+          exercise={e.name}
+          size="100%"
+          className="mx-auto max-w-80"
+          rotatable
+          fallback={null}
+        />
 
         <ExerciseImages paths={e.image_paths} alt={e.name_fr ?? e.name} />
 

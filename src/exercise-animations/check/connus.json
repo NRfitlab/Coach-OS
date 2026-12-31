@@ -1,0 +1,495 @@
+{
+ "45-degree-back-extension": {
+  "appui décollé": 10
+ },
+ "90-90-hip-switch": {
+  "cible hors de portée": 4.7
+ },
+ "90-90-to-deep-squat-transition": {
+  "cible hors de portée": 10.4,
+  "sous le sol": 5.8,
+  "bras dans le corps": 8.9
+ },
+ "active-wrist-flexion-and-extension": {
+  "bras dans le corps": 4.2
+ },
+ "alternate-leg-bounding": {
+  "à-coup": 291
+ },
+ "ankle-alphabet": {
+  "bras dans le corps": 4.2
+ },
+ "ankle-circles": {
+  "bras dans le corps": 4.2
+ },
+ "assisted-dip": {
+  "poignet plié": 61
+ },
+ "band-shoulder-dislocates": {
+  "poignet plié": 34.6
+ },
+ "banded-wrist-extension": {
+  "bras dans le corps": 4.2
+ },
+ "bench-thoracic-extension-stretch": {
+  "appui décollé": 10.2
+ },
+ "big-toe-lift": {
+  "bras dans le corps": 4.2
+ },
+ "bottoms-up-carry": {
+  "à-coup": 84
+ },
+ "box-jump": {
+  "à-coup": 855.1
+ },
+ "broad-jump": {
+  "saut brusque": 10.2,
+  "à-coup": 835
+ },
+ "bulgarian-split-squat": {
+  "pied sans appui": 5.8
+ },
+ "burpee": {
+  "cible hors de portée": 14,
+  "à-coup": 587.1
+ },
+ "burpee-broad-jump": {
+  "cible hors de portée": 14,
+  "saut brusque": 10.8,
+  "à-coup": 587.1
+ },
+ "cable-pull-through": {
+  "bras dans le corps": 7
+ },
+ "childs-pose": {
+  "cible hors de portée": 8.5
+ },
+ "chin-tuck": {
+  "bras dans le corps": 4.2
+ },
+ "clamshell": {
+  "bras dans le corps": 9.1
+ },
+ "clean-and-jerk": {
+  "poignet plié": 174.1
+ },
+ "clean-pull": {
+  "à-coup": 163.7
+ },
+ "cossack-squat": {
+  "bras dans le corps": 4.1
+ },
+ "countermovement-jump": {
+  "à-coup": 398.2
+ },
+ "deep-squat-thoracic-rotation": {
+  "cible hors de portée": 11.9
+ },
+ "depth-jump": {
+  "pied sans appui": 58.8,
+  "à-coup": 377.2
+ },
+ "devil-press": {
+  "bras dans le corps": 6.4,
+  "charge dans le corps": 2.8,
+  "à-coup": 513.9,
+  "poignet plié": 77.9
+ },
+ "double-under": {
+  "à-coup": 155
+ },
+ "dragon-flag": {
+  "matériel dans le corps": 4,
+  "appui décollé": 5.4
+ },
+ "dumbbell-front-squat": {
+  "poignet plié": 29.5
+ },
+ "dumbbell-snatch": {
+  "bras dans le corps": 5.8,
+  "poignet plié": 21.1
+ },
+ "easy-run": {
+  "à-coup": 212.6
+ },
+ "farmer-carry": {
+  "à-coup": 93.8
+ },
+ "fartlek": {
+  "saut brusque": 11.1,
+  "à-coup": 745.4
+ },
+ "front-rack-carry": {
+  "à-coup": 90.2
+ },
+ "full-body-foam-rolling-sequence": {
+  "cible hors de portée": 7.4
+ },
+ "glute-ball-massage": {
+  "cible hors de portée": 8
+ },
+ "glute-foam-rolling": {
+  "cible hors de portée": 4.2
+ },
+ "hack-squat": {
+  "matériel dans le corps": 2.9
+ },
+ "hamstring-contract-relax-stretch": {
+  "cible hors de portée": 6.6
+ },
+ "hamstring-foam-rolling": {
+  "cible hors de portée": 5.6
+ },
+ "hang-power-clean": {
+  "à-coup": 187.2,
+  "poignet plié": 172.9
+ },
+ "happy-baby": {
+  "cible hors de portée": 4.5
+ },
+ "hill-repeats": {
+  "à-coup": 247.2
+ },
+ "hip-external-rotation-lift-off": {
+  "cible hors de portée": 9,
+  "bras dans le corps": 7.8
+ },
+ "hip-internal-rotation-lift-off": {
+  "cible hors de portée": 9,
+  "bras dans le corps": 6.7
+ },
+ "inchworm-walkout": {
+  "cible hors de portée": 17.3
+ },
+ "interval-run": {
+  "à-coup": 604.1
+ },
+ "inverted-row": {
+  "poignet plié": 32.6
+ },
+ "jump-lunge": {
+  "à-coup": 503.6
+ },
+ "jump-rope": {
+  "à-coup": 84.2
+ },
+ "kettlebell-clean": {
+  "bras dans le corps": 6.7
+ },
+ "kettlebell-swing": {
+  "bras dans le corps": 4.4,
+  "à-coup": 86.1
+ },
+ "kneeling-toe-stretch": {
+  "cible hors de portée": 6.3
+ },
+ "l-sit": {
+  "poignet plié": 32.1
+ },
+ "landmine-rotation": {
+  "à-coup": 63.5
+ },
+ "lat-foam-rolling": {
+  "cible hors de portée": 14,
+  "bras dans le corps": 12.4
+ },
+ "lateral-lunge-reach": {
+  "cible hors de portée": 6.3
+ },
+ "lateral-thigh-foam-rolling": {
+  "cible hors de portée": 14.1,
+  "bras dans le corps": 12.3,
+  "matériel dans le corps": 5.4
+ },
+ "leg-swing-lateral": {
+  "jambes croisées": 5.6,
+  "à-coup": 160.4
+ },
+ "lizard-stretch": {
+  "cible hors de portée": 22.6,
+  "bras dans le corps": 5.9
+ },
+ "long-run": {
+  "à-coup": 212.4
+ },
+ "man-maker": {
+  "poignet plié": 85.3
+ },
+ "medicine-ball-rotational-throw": {
+  "bras dans le corps": 4.4,
+  "à-coup": 458.9
+ },
+ "medicine-ball-slam": {
+  "bras dans le corps": 4.1,
+  "à-coup": 173
+ },
+ "neck-flexion-and-extension": {
+  "bras dans le corps": 4.2
+ },
+ "neck-half-circles": {
+  "bras dans le corps": 4.2
+ },
+ "neck-isometric-flexion-press": {
+  "bras dans le corps": 4.1
+ },
+ "neck-isometric-side-press": {
+  "bras dans le corps": 4.2
+ },
+ "neutral-grip-pull-up": {
+  "matériel dans le corps": 8
+ },
+ "overhead-carry": {
+  "à-coup": 90.2
+ },
+ "overhead-press": {
+  "poignet plié": 96.2
+ },
+ "parallel-bar-dip": {
+  "poignet plié": 55
+ },
+ "patellar-mobilization": {
+  "bras dans le corps": 6.4
+ },
+ "pec-minor-ball-massage": {
+  "charge dans le corps": 2.8
+ },
+ "pendulum-squat": {
+  "matériel dans le corps": 3
+ },
+ "peroneal-ball-massage": {
+  "bras dans le corps": 10
+ },
+ "pigeon-stretch": {
+  "cible hors de portée": 8.9,
+  "bras dans le corps": 6.3,
+  "sous le sol": 6.8
+ },
+ "plantar-fascia-ball-roll": {
+  "bras dans le corps": 4.2
+ },
+ "plyometric-push-up": {
+  "à-coup": 615.1
+ },
+ "pogo-hops": {
+  "à-coup": 127.2
+ },
+ "posterior-shoulder-ball-massage": {
+  "bras dans le corps": 9.4
+ },
+ "power-clean": {
+  "à-coup": 187.2,
+  "poignet plié": 172.9
+ },
+ "prone-quad-stretch-with-strap": {
+  "poignet plié": 68.8
+ },
+ "push-jerk": {
+  "poignet plié": 95.9
+ },
+ "push-press": {
+  "à-coup": 190,
+  "poignet plié": 96.2
+ },
+ "quadriceps-contract-relax-stretch": {
+  "cible hors de portée": 13.6,
+  "poignet plié": 112
+ },
+ "race-pace-run": {
+  "à-coup": 500.4
+ },
+ "reverse-hyperextension": {
+  "matériel dans le corps": 4
+ },
+ "russian-twist": {
+  "bras dans le corps": 4.6,
+  "à-coup": 98.8,
+  "à-coup au raccord": 95.9
+ },
+ "safety-bar-squat": {
+  "poignet plié": 37.7,
+  "matériel dans le corps": 5.6
+ },
+ "sandbag-carry": {
+  "à-coup": 90.2
+ },
+ "sandbag-lunge": {
+  "charge dans le corps": 3.3
+ },
+ "sandbag-over-shoulder": {
+  "cible hors de portée": 17.3,
+  "bras dans le corps": 6.1
+ },
+ "seated-active-knee-extension": {
+  "bras dans le corps": 4.2
+ },
+ "seated-figure-four-stretch": {
+  "cible hors de portée": 5.1,
+  "bras dans le corps": 7.9
+ },
+ "seated-hamstring-stretch": {
+  "cible hors de portée": 5.7,
+  "bras dans le corps": 6
+ },
+ "seated-neck-rotation": {
+  "bras dans le corps": 4.2
+ },
+ "seated-neck-side-bend": {
+  "bras dans le corps": 4.2
+ },
+ "seated-sciatic-nerve-slider": {
+  "bras dans le corps": 4.4
+ },
+ "seated-thoracic-rotation": {
+  "bras dans le corps": 10.8
+ },
+ "seated-tibial-rotation": {
+  "bras dans le corps": 4.2
+ },
+ "seiza-sit": {
+  "cible hors de portée": 7.4
+ },
+ "short-foot-exercise": {
+  "bras dans le corps": 4.2
+ },
+ "side-lying-rib-breathing": {
+  "bras dans le corps": 4.6
+ },
+ "side-lying-windmill": {
+  "cible hors de portée": 4.6
+ },
+ "single-leg-hop": {
+  "à-coup": 218.8
+ },
+ "skater-bound": {
+  "à-coup": 425.2,
+  "à-coup au raccord": 450.5
+ },
+ "skierg": {
+  "matériel dans le corps": 6
+ },
+ "sled-push": {
+  "à-coup": 93.4
+ },
+ "slow-step-down": {
+  "cible hors de portée": 8.1
+ },
+ "snatch-grip-deadlift": {
+  "à-coup": 120.6
+ },
+ "spiderman-lunge-with-rotation": {
+  "cible hors de portée": 8.3,
+  "bras dans le corps": 4.8
+ },
+ "split-jerk": {
+  "poignet plié": 91.9
+ },
+ "squat-clean": {
+  "poignet plié": 174.1
+ },
+ "squat-jump": {
+  "bras dans le corps": 5.3,
+  "à-coup": 567.9
+ },
+ "squat-to-stand": {
+  "bras dans le corps": 7.7,
+  "cible hors de portée": 7.5
+ },
+ "standing-hip-circle": {
+  "bras dans le corps": 7.3
+ },
+ "straight-arm-pulldown": {
+  "poignet plié": 15.1
+ },
+ "strides": {
+  "saut brusque": 13.2,
+  "à-coup": 1010.6
+ },
+ "suitcase-carry": {
+  "à-coup": 90.2
+ },
+ "supine-figure-four-stretch": {
+  "cible hors de portée": 5.2,
+  "bras dans le corps": 6.8
+ },
+ "supine-hamstring-stretch-with-strap": {
+  "cible hors de portée": 7.9
+ },
+ "supine-knee-across-body-stretch": {
+  "cible hors de portée": 6.2
+ },
+ "supine-knee-to-chest": {
+  "cible hors de portée": 5.4
+ },
+ "tempo-run": {
+  "à-coup": 393
+ },
+ "tfl-foam-rolling": {
+  "bras dans le corps": 6.7,
+  "matériel dans le corps": 6.1
+ },
+ "thomas-stretch": {
+  "cible hors de portée": 4.4
+ },
+ "thruster": {
+  "poignet plié": 149
+ },
+ "tibialis-anterior-foam-rolling": {
+  "matériel dans le corps": 5.1
+ },
+ "toe-spreading": {
+  "bras dans le corps": 4.2
+ },
+ "toes-to-bar": {
+  "à-coup": 151
+ },
+ "towel-scrunch": {
+  "bras dans le corps": 4.2
+ },
+ "trap-bar-jump": {
+  "à-coup": 306.4
+ },
+ "treadmill-run": {
+  "à-coup": 285.3
+ },
+ "turkish-get-up": {
+  "à-coup": 148.6
+ },
+ "upper-trapezius-stretch": {
+  "bras dans le corps": 5.2
+ },
+ "upright-row": {
+  "poignet plié": 17.4
+ },
+ "walking-hamstring-sweep": {
+  "cible hors de portée": 17.9
+ },
+ "walking-knee-hug": {
+  "cible hors de portée": 17
+ },
+ "walking-quad-stretch": {
+  "cible hors de portée": 9
+ },
+ "weighted-dip": {
+  "poignet plié": 51.1
+ },
+ "worlds-greatest-stretch": {
+  "cible hors de portée": 7,
+  "bras dans le corps": 5.8
+ },
+ "wrist-extensor-stretch": {
+  "cible hors de portée": 5.5
+ },
+ "wrist-flexor-stretch": {
+  "cible hors de portée": 7.9
+ },
+ "wrist-radial-and-ulnar-deviation": {
+  "bras dans le corps": 4.2
+ },
+ "y-t-w-raise": {
+  "poignet plié": 38.4
+ },
+ "z-press": {
+  "poignet plié": 98
+ }
+}
