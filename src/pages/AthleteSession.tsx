@@ -1,25 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { describeLine } from '../domain/describe'
-import { MODE_LABEL, modeOf } from '../domain/modes'
-import type { ReferenceValue } from '../domain/prescription'
-import { fetchSession, SessionError, type Session, type SessionErrorKind, type SetRow } from '../session/api'
-import { draftOfSaved, planOf, sameDraft, toSet, type Draft, type Plan } from '../session/fields'
+import { SessionBlocks, SessionHeader } from '../components/SessionBlocks'
+import { fetchSession, SessionError, type Session, type SessionErrorKind } from '../session/api'
 import {
   flush,
   getSyncStatus,
   loadCachedSession,
   overlay,
   queueFinal,
-  queueSet,
   saveCachedSession,
   usePending,
   useOnline,
   useSyncStatus,
   type Final,
   type Pending,
-  type RowState,
   type SyncStatus,
 } from '../session/offline'
 
@@ -31,29 +26,7 @@ const MESSAGES: Record<SessionErrorKind, { title: string; text: string }> = {
   server: { title: 'Erreur', text: 'La séance ne peut pas être chargée pour le moment. Réessayez dans quelques minutes.' },
 }
 
-const BLOCK_LABEL: Record<string, string> = {
-  warmup: 'Échauffement',
-  straight: 'Séries',
-  superset: 'Superset',
-  circuit: 'Circuit',
-  emom: 'EMOM',
-  amrap: 'AMRAP',
-  interval: 'Intervalles',
-  cooldown: 'Retour au calme',
-  drills: 'Éducatifs',
-  continuous: 'Continu',
-  fortime: 'For time',
-}
-
 const RPE_OPTIONS = Array.from({ length: 19 }, (_, i) => 1 + i * 0.5)
-const COLS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3' }
-
-function formatDay(iso: string | null): string {
-  if (!iso) return ''
-  const d = new Date(`${iso}T12:00:00`)
-  return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
-}
-
 function SyncBanner(props: { pending: Pending; status: SyncStatus; online: boolean }) {
   const { pending, status, online } = props
   const n = Object.keys(pending.sets).length + (pending.final ? 1 : 0)
@@ -82,112 +55,6 @@ function SyncBanner(props: { pending: Pending; status: SyncStatus; online: boole
           valeurs et validez à nouveau.
         </p>
       )}
-    </div>
-  )
-}
-
-function SetEditor(props: {
-  token: string
-  lineId: string
-  index: number
-  plan: Plan
-  saved: SetRow | undefined
-  rowState: RowState | undefined
-  onQueued: () => void
-}) {
-  const { token, lineId, index, plan, saved, rowState, onQueued } = props
-  const [draft, setDraft] = useState<Draft>(() => (saved ? draftOfSaved(saved, plan.fields) : plan.prefill))
-  const [localError, setLocalError] = useState<string | null>(null)
-
-  const dirty = !saved || rowState === 'rejected' || !sameDraft(draft, draftOfSaved(saved, plan.fields), plan.fields)
-
-  function submit() {
-    const performedAt = saved ? new Date(saved.performedAt).toISOString() : new Date().toISOString()
-    const r = toSet(lineId, index, draft, plan.fields, performedAt)
-    if (!r.ok) {
-      setLocalError(r.error)
-      return
-    }
-    setLocalError(null)
-    queueSet(token, r.set)
-    onQueued()
-  }
-
-  const label = !saved
-    ? 'Valider'
-    : rowState === 'rejected'
-      ? 'Réessayer'
-      : dirty
-        ? 'Mettre à jour'
-        : 'Validée ✓'
-
-  return (
-    <div className="space-y-2 rounded-md bg-slate-50 p-2">
-      <p className="text-xs font-medium text-slate-500">Série {index}</p>
-      <div className={`grid gap-2 ${COLS[Math.min(plan.fields.length, 3)]}`}>
-        {plan.fields.map((f) => (
-          <label key={f.key} className="flex min-w-0 flex-col gap-1 text-xs text-slate-500">
-            {f.label}
-            {f.unit ? ` (${f.unit})` : ''}
-            <input
-              inputMode="decimal"
-              className="h-11 w-full rounded-md border bg-white px-2 text-base text-slate-900"
-              value={draft[f.key] ?? ''}
-              onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
-            />
-          </label>
-        ))}
-      </div>
-      <button
-        type="button"
-        onClick={submit}
-        disabled={!!saved && !dirty}
-        className="h-11 w-full rounded-md bg-slate-900 text-base font-medium text-white disabled:bg-slate-300 disabled:text-slate-600"
-      >
-        {label}
-      </button>
-      {rowState === 'pending' && !dirty && <p className="text-xs text-amber-700">À envoyer</p>}
-      {rowState === 'rejected' && <p className="text-sm text-red-600">Refusée par le serveur : vérifiez les valeurs.</p>}
-      {localError && <p role="alert" className="text-sm text-red-600">{localError}</p>}
-    </div>
-  )
-}
-
-function LineSets(props: {
-  token: string
-  lineId: string
-  plan: Plan
-  sets: SetRow[]
-  states: Record<string, RowState>
-  onQueued: () => void
-}) {
-  const { token, lineId, plan, sets, states, onQueued } = props
-  const [extra, setExtra] = useState(0)
-  const mine = sets.filter((s) => s.lineId === lineId)
-  const maxSaved = mine.reduce((n, s) => Math.max(n, s.setIndex), 0)
-  const rows = Math.max(plan.sets + extra, maxSaved)
-  return (
-    <div className="space-y-2">
-      {plan.hint && <p className="text-xs text-slate-500">{plan.hint}</p>}
-      {Array.from({ length: rows }, (_, i) => i + 1).map((idx) => (
-        <SetEditor
-          key={idx}
-          token={token}
-          lineId={lineId}
-          index={idx}
-          plan={plan}
-          saved={mine.find((s) => s.setIndex === idx)}
-          rowState={states[`${lineId}:${idx}`]}
-          onQueued={onQueued}
-        />
-      ))}
-      <button
-        type="button"
-        onClick={() => setExtra(rows - plan.sets + 1)}
-        className="h-10 w-full rounded-md border text-sm text-slate-700"
-      >
-        + série
-      </button>
     </div>
   )
 }
@@ -302,83 +169,27 @@ function SessionView({ token, data }: { token: string; data: Session }) {
     }
   }, [runFlush])
 
-  const refs: ReferenceValue[] = snapshot.references.map((r) => ({
-    id: r.id,
-    value: r.value,
-    unit: r.unit ?? '',
-    measuredOn: r.measuredOn,
-    method: r.method as ReferenceValue['method'],
-  }))
-
   const done = assignment.status === 'completed' || pending.final?.complete === true
   const statusLabel = done ? 'Terminée' : assignment.status === 'in_progress' || merged.rows.length > 0 ? 'En cours' : 'À faire'
 
   return (
     <main className="mx-auto max-w-md space-y-6 p-4 pb-16">
       <SyncBanner pending={pending} status={status} online={online} />
-      <header className="space-y-1">
-        <h1 className="font-display text-3xl font-bold tracking-tight">{snapshot.workout.title}</h1>
-        <p className="text-slate-600">
-          {formatDay(assignment.scheduledOn ?? snapshot.workout.scheduledOn)}
-          {snapshot.workout.plannedMinutes ? ` · ${snapshot.workout.plannedMinutes} min prévues` : ''}
-        </p>
+      <SessionHeader snapshot={snapshot} scheduledOn={assignment.scheduledOn}>
         <p className="text-sm text-slate-500">
           {statusLabel} · {merged.rows.length} série{merged.rows.length > 1 ? 's' : ''} validée
           {merged.rows.length > 1 ? 's' : ''}
         </p>
-      </header>
+      </SessionHeader>
 
-      {snapshot.blocks.map((b) => (
-        <section key={b.id} className="space-y-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-            {BLOCK_LABEL[b.kind] ?? b.kind}
-          </h2>
-          <ul className="space-y-3">
-            {b.lines.map((line) => {
-              const mode = modeOf(line.prescription)
-              const name = line.nameFr ?? line.name ?? MODE_LABEL[mode]
-              const text = describeLine(line.prescription, refs)
-              const img = line.exerciseId ? images[line.exerciseId]?.[0] : undefined
-              const base = planOf(line.prescription, refs)
-              const plan = base && line.loadBasis === 'per_hand'
-                ? { ...base, fields: base.fields.map((f) => (f.key === 'loadKg' ? { ...f, unit: 'kg par haltère' } : f)) }
-                : base
-              return (
-                <li key={line.id} className="space-y-3 rounded-lg border p-3">
-                  <div className="flex gap-3">
-                    {img && (
-                      <img
-                        src={img}
-                        alt={name}
-                        loading="lazy"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none'
-                        }}
-                        className="h-16 w-16 flex-none rounded object-cover"
-                      />
-                    )}
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="text-xs text-slate-500">{MODE_LABEL[mode]}</p>
-                      <p className="font-medium">{name}</p>
-                      <p className="text-sm text-slate-600">{text ?? 'Prescription non lisible'}</p>
-                    </div>
-                  </div>
-                  {plan && (
-                    <LineSets
-                      token={token}
-                      lineId={line.id}
-                      plan={plan}
-                      sets={merged.rows}
-                      states={merged.states}
-                      onQueued={runFlush}
-                    />
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      ))}
+      <SessionBlocks
+        token={token}
+        snapshot={snapshot}
+        images={images}
+        sets={merged.rows}
+        states={merged.states}
+        onQueued={runFlush}
+      />
 
       <FinalPanel
         token={token}

@@ -466,7 +466,7 @@ function Builder({ athlete, w, refs, exercises, canEdit }: {
           Durée incomplète : renseignez les paramètres des blocs AMRAP, EMOM, For Time, Circuit ou Intervalles.
         </p>
       )}
-      <AssignPanel athlete={athlete} workoutId={w.id} refs={refs} />
+      <AssignPanel athlete={athlete} workout={w} refs={refs} />
       {!canEdit && <p className="text-sm text-slate-500">Lecture seule.</p>}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>

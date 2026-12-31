@@ -1,16 +1,19 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, useOutletContext, useParams } from 'react-router-dom'
 import { useAthlete } from '../athletes/api'
 import {
   STATE_LABEL, assignmentState, linkActive, setsOf,
   useAthleteAssignments, useDeleteAssignment, useRenewAssignment, useRevokeAssignment,
 } from '../athletes/assignments'
+import { useAssignmentReview } from '../athletes/review'
 import { useAuth } from '../auth/context'
 import type { Membership } from '../auth/membership'
 import { LinkBox } from '../components/LinkBox'
 import { errMsg } from '../lib/errors'
 import { formatDate } from '../lib/utils'
 import { linkFor } from '../lib/token'
+
+const SessionPreview = lazy(() => import('../components/SessionPreview'))
 
 export default function AthleteLinks() {
   const { id } = useParams()
@@ -21,7 +24,8 @@ export default function AthleteLinks() {
   const renew = useRenewAssignment()
   const revoke = useRevokeAssignment()
   const del = useDeleteAssignment()
-  const [fresh, setFresh] = useState<{ token: string; expiresAt: string } | null>(null)
+  const [fresh, setFresh] = useState<{ id: string; token: string; expiresAt: string } | null>(null)
+  const sent = useAssignmentReview(fresh?.id)
 
   if (athlete.isPending || list.isPending) return <p className="text-slate-500">Chargement…</p>
   const failed = athlete.error ?? list.error
@@ -44,6 +48,11 @@ export default function AthleteLinks() {
       <Link to={`/athletes/${a.id}`} className="text-sm text-slate-500 underline">← {a.full_name}</Link>
       <h1 className="font-display text-3xl font-bold tracking-tight">Liens de {a.full_name}</h1>
       {fresh && <LinkBox url={linkFor(fresh.token)} expiresAt={fresh.expiresAt} />}
+      {fresh && sent.data && (
+        <Suspense fallback={<p className="text-sm text-slate-500">Chargement de l'aperçu…</p>}>
+          <SessionPreview snapshot={sent.data.snapshot} />
+        </Suspense>
+      )}
       {actionError && <p role="alert" className="text-sm text-red-600">{errMsg(actionError)}</p>}
       {list.data.length === 0 ? (
         <p className="text-slate-500">Aucune assignation. Ouvrez une séance dans le builder, puis « Assigner ».</p>
@@ -83,7 +92,7 @@ export default function AthleteLinks() {
                       {canManage && !done && (
                         <button
                           type="button" className="underline" disabled={renew.isPending}
-                          onClick={() => renew.mutate({ id: r.id, scheduledOn: r.scheduled_on }, { onSuccess: setFresh })}
+                          onClick={() => renew.mutate({ id: r.id, scheduledOn: r.scheduled_on }, { onSuccess: (d) => setFresh({ id: r.id, ...d }) })}
                         >
                           Renvoyer
                         </button>
