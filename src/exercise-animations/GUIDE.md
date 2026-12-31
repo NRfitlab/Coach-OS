@@ -60,7 +60,7 @@ import { ExerciseAnimation } from '../exercise-animations'
 | `onPlayingChange` | prévient l'écran quand on touche le bouton | aucun |
 | `controls` | bouton lecture / pause | affiché |
 | `rotatable` | glisser le doigt fait tourner le personnage | non |
-| `fallback` | affiché si l'exercice n'a pas d'animation ; `null` pour ne rien afficher | « Animation à venir » |
+| `fallback` | affiché si l'exercice n'a pas d'animation (`null` pour ne rien afficher), ou si la 3D et l'image de secours échouent | « Animation à venir » |
 
 Si le téléphone demande moins d'animations (`prefers-reduced-motion`), l'image reste fixe sur la pose clé et le bouton lecture reste disponible.
 Si la 3D est impossible, trois images de l'exercice prennent le relais.

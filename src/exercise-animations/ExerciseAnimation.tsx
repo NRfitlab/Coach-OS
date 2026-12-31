@@ -21,11 +21,15 @@ export type ExerciseAnimationProps = {
   controls?: boolean
   /** Glisser horizontalement fait tourner le personnage. */
   rotatable?: boolean
-  /** Affiché à la place du cadre quand l'exercice n'a pas d'animation (`null` : rien). Sans valeur : « Animation à venir ». */
+  /**
+   * Affiché à la place du cadre quand l'exercice n'a pas d'animation (`null` : rien). Sans valeur : « Animation à venir ».
+   * Recouvre aussi le cadre si ni la 3D ni l'image de secours ne se chargent (`null` ou sans valeur : « Animation indisponible »).
+   */
   fallback?: ReactNode
   className?: string
 }
 
+// Fond toujours sombre : textes et bouton en couleurs fixes, car `white` et `slate-*` s'inversent avec le thème.
 const BACKGROUND = 'radial-gradient(75% 60% at 50% 42%, #2b2c31 0%, #17181c 100%)'
 /** Au-delà, l'image fixe prend le relais ; la 3D la remplace si elle finit par arriver. */
 const PATIENCE = 12_000
@@ -63,6 +67,7 @@ export default function ExerciseAnimation({
   const reduced = useReducedMotion()
   const [entry, setEntry] = useState<CatalogEntry | null | undefined>(undefined)
   const [near, setNear] = useState(false)
+  const [posterState, setPosterState] = useState<'waiting' | 'ready' | 'failed'>('waiting')
   const [state, setState] = useState<'loading' | 'ready' | 'still'>('loading')
   const [choice, setChoice] = useState<boolean | null>(null)
   const active = playing ?? choice ?? !reduced
@@ -87,6 +92,18 @@ export default function ExerciseAnimation({
     watch.observe(el); seen.observe(el)
     return () => { watch.disconnect(); seen.disconnect() }
   }, [replaced])
+
+  // L'image de secours : demandée seulement à l'approche de l'écran, avec détection d'un échec.
+  const poster = entry?.poster
+  useEffect(() => { setPosterState('waiting') }, [poster])
+  useEffect(() => {
+    if (!near || !poster || posterState === 'ready') return
+    const img = new Image()
+    img.onload = () => setPosterState('ready')
+    img.onerror = () => setPosterState('failed')
+    img.src = poster
+    return () => { img.onload = null; img.onerror = null }
+  }, [near, poster, posterState])
 
   // La scène 3D.
   useEffect(() => {
@@ -129,6 +146,7 @@ export default function ExerciseAnimation({
     player.current?.orbit((drag.current - e.clientX) * 0.6); drag.current = e.clientX
   }
   const name = entry?.exercise.label ?? exercise
+  const broken = !!entry && state === 'still' && posterState !== 'ready'
 
   if (replaced) return <>{fallback}</>
   return (
@@ -136,19 +154,19 @@ export default function ExerciseAnimation({
       ref={box}
       className={`relative overflow-hidden rounded ${className}`}
       style={{ width: size, maxWidth: '100%', aspectRatio: '4 / 5', background }}
-      data-exercise-animation={entry === null ? 'missing' : state}
+      data-exercise-animation={entry === null ? 'missing' : broken ? 'failed' : state}
     >
       {entry === null
         ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-3 text-center text-sm text-slate-300">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-3 text-center text-sm text-[#c9c9c2]">
             <span className="font-medium">{exercise}</span>
-            <span className="text-xs text-slate-400">Animation à venir</span>
+            <span className="text-xs text-[#9a9c9f]">Animation à venir</span>
           </div>
         )
         : (
           <>
             <div role="img" aria-label={`${name} : démonstration du mouvement`} className="absolute inset-0">
-              {entry?.poster && state !== 'ready' && <Poster src={entry.poster} playing={state === 'still' && active} />}
+              {poster && posterState === 'ready' && state !== 'ready' && <Poster src={poster} playing={state === 'still' && active} />}
               <canvas
                 ref={canvas}
                 aria-hidden
@@ -160,12 +178,19 @@ export default function ExerciseAnimation({
                 onPointerCancel={rotatable ? () => { drag.current = null } : undefined}
               />
             </div>
-            {controls && (
+            {broken && (
+              <div className="absolute inset-0">
+                {fallback ?? (
+                  <p className="flex h-full items-center justify-center p-3 text-center text-xs text-[#9a9c9f]">Animation indisponible</p>
+                )}
+              </div>
+            )}
+            {controls && !broken && (
               <button
                 type="button"
                 onClick={toggle}
                 aria-label={active ? 'Mettre en pause' : 'Lire'}
-                className="absolute bottom-0 right-0 flex h-11 w-11 items-center justify-center text-white/70 hover:text-white"
+                className="absolute bottom-0 right-0 flex h-11 w-11 items-center justify-center text-[#ffffffb3] hover:text-[#ffffff]"
               >
                 {active ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}
               </button>

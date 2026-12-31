@@ -1,14 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import { z } from 'zod'
 import { useAuth } from '../auth/context'
 import type { Athlete } from '../domain/athlete'
 import type { Reference } from '../domain/reference'
-import { SNAPSHOT_VERSION, buildSnapshot, type ExerciseName } from '../domain/snapshot'
+import { SNAPSHOT_VERSION, buildSnapshot, type ExerciseName, type Snapshot } from '../domain/snapshot'
 import { errMsg } from '../lib/errors'
 import { supabase } from '../lib/supabase'
 import { hashToken, newToken } from '../lib/token'
 import { addDays, parseISO, toISO } from '../lib/week'
-import { fetchWorkoutDetail } from './builder'
+import { fetchWorkoutDetail, type DetailData } from './builder'
 
 /** Durée de validité d'un lien après la date de la séance, en jours. */
 export const VALID_DAYS = 7
@@ -84,7 +85,43 @@ const PrevRow = z.object({
   performed_sets: z.array(z.object({ count: z.number() })),
 })
 
+const exerciseIdsOf = (w: DetailData): string[] => [...new Set(
+  w.workout_blocks.flatMap((b) => b.workout_exercises.map((x) => x.exercise_id).filter((x): x is string => !!x)),
+)]
+
+async function fetchExerciseNames(ids: string[]): Promise<Map<string, ExerciseName>> {
+  const names = new Map<string, ExerciseName>()
+  if (ids.length === 0) return names
+  const { data, error } = await supabase.from('exercises').select('id, name, name_fr, load_basis, unilateral').in('id', ids)
+  if (error) throw error
+  for (const e of z.array(NameRow).parse(data)) {
+    names.set(e.id, { name: e.name, nameFr: e.name_fr, loadBasis: e.load_basis, unilateral: e.unilateral })
+  }
+  return names
+}
+
+/** Ce que l'envoi figerait maintenant : même construction que l'assignation, sans rien enregistrer. */
+export function useSnapshotPreview(w: DetailData, refs: Reference[], enabled: boolean) {
+  const userId = useAuth().session?.user.id
+  const ids = exerciseIdsOf(w).sort()
+  const names = useQuery({
+    queryKey: ['snapshot-names', userId, ids.join('|')],
+    enabled: enabled && !!userId,
+    queryFn: () => fetchExerciseNames(ids),
+  })
+  const snapshot = useMemo(
+    () => (enabled && names.data ? buildSnapshot({ workout: w, names: names.data, refs }) : null),
+    [enabled, names.data, w, refs],
+  )
+  return { snapshot, error: names.error }
+}
+
+/** Contenu identique, sans tenir compte de l'heure de construction. */
+export const sameContent = (a: Snapshot, b: Snapshot): boolean =>
+  JSON.stringify({ ...a, builtAt: '' }) === JSON.stringify({ ...b, builtAt: '' })
+
 export type CreateResult = {
+  snapshot: Snapshot
   token: string
   expiresAt: string
   assignmentId: string
@@ -105,17 +142,7 @@ export function useCreateAssignment() {
 
       const w = await fetchWorkoutDetail(v.workoutId)
       if (!w) throw new Error('Séance introuvable.')
-      const ids = [...new Set(
-        w.workout_blocks.flatMap((b) => b.workout_exercises.map((x) => x.exercise_id).filter((x): x is string => !!x)),
-      )]
-      const names = new Map<string, ExerciseName>()
-      if (ids.length > 0) {
-        const { data, error } = await supabase.from('exercises').select('id, name, name_fr, load_basis, unilateral').in('id', ids)
-        if (error) throw error
-        for (const e of z.array(NameRow).parse(data)) {
-          names.set(e.id, { name: e.name, nameFr: e.name_fr, loadBasis: e.load_basis, unilateral: e.unilateral })
-        }
-      }
+      const names = await fetchExerciseNames(exerciseIdsOf(w))
       const snapshot = buildSnapshot({ workout: w, names, refs: v.refs })
       if (snapshot.blocks.every((b) => b.lines.length === 0)) throw new Error('Séance vide : ajoutez un exercice.')
 
@@ -160,7 +187,7 @@ export function useCreateAssignment() {
       } catch (x) {
         revokeError = errMsg(x)
       }
-      return { token, expiresAt, assignmentId: created.id, revoked, revokeError }
+      return { snapshot, token, expiresAt, assignmentId: created.id, revoked, revokeError }
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ['assignments'] }),
   })

@@ -195,6 +195,15 @@ via Edge Function (jeton aléatoire, stocké haché, expiration, limité à une 
 - Testé (navigateur de bureau, blocage de l'URL de la fonction) : validation hors ligne, persistance après rechargement, dernière valeur gagnante, fin de séance hors ligne, reprise automatique, lien révoqué avec file en attente.
 - Non testé ou limites : rechargement sans aucun réseau (5d-2) ; état « Refusée » ; effacement possible du stockage par Safari après environ 7 jours sans visite (non vérifié) ; images masquées hors ligne ; lien inactif à l'ouverture alors qu'une file existe (aucun message sur les données locales) ; comportement sur téléphone avec le site publié (à refaire après déploiement).
 
+## 5f — Animations dans la séance envoyée
+
+- **Où** : page du lien (`/s/:token`) et aperçu du coach. Les deux utilisent `src/components/SessionBlocks.tsx` ; l'aperçu passe `token: null` (champs visibles, inactifs, aucune écriture).
+- **Association** : nom anglais figé dans le snapshot (`lines[].name`) vers `src/exercise-animations/exercises/<identifiant>.ts`. Aucune donnée ajoutée : ni migration, ni changement de `athlete-session`, et les liens antérieurs sont couverts. Renommer un exercice dans la base demande de garder un fichier à l'ancien nom tant que d'anciens liens sont actifs.
+- **Remplacement** (`src/components/ExerciseMedia.tsx`), dans l'ordre : animation 3D, trois images fixes, illustration RepDB, visuel neutre. Même format 4:5 dans tous les cas. Récupération et ligne libre : aucun visuel, faute d'exercice.
+- **Aperçu coach** : bouton « Aperçu client » à côté de « Assigner », ouvert d'office après l'envoi, et sous le lien obtenu par « Renvoyer ». Si la séance change après l'envoi, un message rappelle que le lien garde la version envoyée.
+- **Chargement** : 3D et images demandées à l'approche de l'écran ; `prefers-reduced-motion` : image fixe, lecture à la demande.
+- **Tests** : `npm test` (le parcours dans le navigateur demande Playwright, sinon il est ignoré).
+
 ## 6 — Charge, e1RM, rapport (décisions du 27-29/12/2026)
 
 - e1RM : Epley seule, `charge × (1 + reps/30)`, étiqueté « estimé », méthode `epley`. Calculé sur les séries de travail ; avertissement « fiabilité faible » au-delà de 10 reps. e1RM de séance = meilleur e1RM.
