@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { useAthletes } from '../athletes/api'
 import type { Membership } from '../auth/membership'
+import { BulkReports } from '../report/BulkReports'
 import { LEVEL_LABEL, STATUSES, STATUS_LABEL, type Status } from '../domain/athlete'
 
 type StatusFilter = Status | 'all'
@@ -15,6 +16,7 @@ export default function Athletes() {
   const { data, isPending, isError, error } = useAthletes()
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<StatusFilter>('active')
+  const [bulk, setBulk] = useState(false)
   const canCreate = membership.role !== 'assistant'
 
   const visible = useMemo(() => {
@@ -30,12 +32,18 @@ export default function Athletes() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="font-display text-3xl font-bold tracking-tight">Athlètes</h1>
-        {canCreate && (
-          <Link to="/athletes/new" className="rounded bg-slate-900 px-3 py-2 text-sm text-white">
-            Nouvel athlète
-          </Link>
-        )}
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" aria-expanded={bulk} disabled={!data || data.length === 0} onClick={() => setBulk(!bulk)} className="rounded border bg-white px-3 py-2 text-sm disabled:opacity-50">
+            Rapports de tous les athlètes
+          </button>
+          {canCreate && (
+            <Link to="/athletes/new" className="rounded bg-slate-900 px-3 py-2 text-sm text-white">
+              Nouvel athlète
+            </Link>
+          )}
+        </div>
       </div>
+      {bulk && data && <BulkReports athletes={data} />}
       {membership.role === 'assistant' && (
         <p className="text-sm text-slate-500">Vous voyez les athlètes qui vous sont attribués.</p>
       )}
@@ -78,6 +86,7 @@ export default function Athletes() {
                   <th className="px-4 py-2">Niveau</th>
                   <th className="px-4 py-2">Séances/sem.</th>
                   <th className="px-4 py-2">Statut</th>
+                  <th className="px-4 py-2">Rapport</th>
                 </tr>
               </thead>
               <tbody>
@@ -90,6 +99,7 @@ export default function Athletes() {
                     <td className="px-4 py-2">{a.level ? LEVEL_LABEL[a.level] : '—'}</td>
                     <td className="px-4 py-2">{a.sessions_per_week ?? '—'}</td>
                     <td className="px-4 py-2">{a.status ? STATUS_LABEL[a.status] : '—'}</td>
+                    <td className="px-4 py-2"><Link to={`/athletes/${a.id}/rapport`} aria-label={`Rapport de ${a.full_name}`} className="underline">Ouvrir</Link></td>
                   </tr>
                 ))}
               </tbody>
