@@ -13,6 +13,7 @@ export type SetMetric = {
 
 export type ExerciseSummary = {
   key: string
+  exerciseId: string | null
   label: string
   workingSets: number
   reps: number
@@ -36,7 +37,7 @@ export function summarizeByExercise(lines: Line[], metrics: SetMetric[]): Exerci
       let s = out.get(key)
       if (!s) {
         s = {
-          key, label: l.nameFr ?? l.name ?? 'Ligne sans exercice', workingSets: 0, reps: 0,
+          key, exerciseId: l.exerciseId, label: l.nameFr ?? l.name ?? 'Ligne sans exercice', workingSets: 0, reps: 0,
           bodyweight: true, best: null, tonnageKg: null, tonnageSets: 0,
         }
         out.set(key, s)

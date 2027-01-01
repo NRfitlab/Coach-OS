@@ -98,7 +98,7 @@ export default function AssignmentReview() {
         </div>
       </dl>
 
-      {done > 0 && <ExerciseMetrics assignmentId={r.id} snapshot={snap} />}
+      {done > 0 && <ExerciseMetrics athleteId={a.id} assignmentId={r.id} snapshot={snap} />}
 
       <p className="text-xs text-slate-500">
         Écarts calculés par rapport au prescrit (charges en % recalculées avec la référence figée à l'envoi).

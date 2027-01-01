@@ -1,0 +1,86 @@
+import { useQuery } from '@tanstack/react-query'
+import { z } from 'zod'
+import { useAuth } from '../auth/context'
+import type { SessionMetric } from '../domain/progression'
+import { supabase } from '../lib/supabase'
+
+const SummarySchema = z.object({
+  exercise_id: z.string(),
+  name: z.string().nullable(),
+  name_fr: z.string().nullable(),
+  sessions: z.number(),
+  last_performed_at: z.string(),
+})
+export type ExerciseSummaryRow = { exerciseId: string; label: string; sessions: number; lastPerformedAt: string }
+
+/** Exercices travaillés par l'athlète, du plus récent au plus ancien. */
+export function useExerciseSummaries(athleteId: string | undefined) {
+  const userId = useAuth().session?.user.id
+  return useQuery({
+    queryKey: ['exercise-summaries', userId, athleteId],
+    enabled: !!userId && !!athleteId,
+    queryFn: async (): Promise<ExerciseSummaryRow[]> => {
+      const { data, error } = await supabase
+        .from('athlete_exercise_summary').select('exercise_id, name, name_fr, sessions, last_performed_at')
+        .eq('athlete_id', athleteId!).order('last_performed_at', { ascending: false })
+      if (error) throw error
+      return z.array(SummarySchema).parse(data).map((r) => ({
+        exerciseId: r.exercise_id,
+        label: r.name_fr ?? r.name ?? 'Exercice supprimé',
+        sessions: r.sessions,
+        lastPerformedAt: r.last_performed_at,
+      }))
+    },
+  })
+}
+
+/** Nombre de séances affichées au plus ; l'écran le signale quand il est atteint. */
+export const MAX_SESSIONS = 300
+
+const SessionSchema = z.object({
+  assignment_id: z.string(),
+  performed_at: z.string(),
+  working_sets: z.number(),
+  total_reps: z.number(),
+  max_reps: z.number().nullable(),
+  max_load_kg: z.number().nullable(),
+  bodyweight: z.boolean(),
+  load_basis: z.enum(['total', 'per_hand']).nullable(),
+  e1rm_kg: z.number().nullable(),
+  e1rm_load_kg: z.number().nullable(),
+  e1rm_reps: z.number().nullable(),
+  e1rm_low_reliability: z.boolean().nullable(),
+  tonnage_kg: z.number().nullable(),
+  tonnage_sets: z.number(),
+})
+
+/** Séances d'un exercice, de la plus récente à la plus ancienne. */
+export function useExerciseSessions(athleteId: string | undefined, exerciseId: string | null) {
+  const userId = useAuth().session?.user.id
+  return useQuery({
+    queryKey: ['exercise-sessions', userId, athleteId, exerciseId],
+    enabled: !!userId && !!athleteId && !!exerciseId,
+    queryFn: async (): Promise<SessionMetric[]> => {
+      const { data, error } = await supabase
+        .from('exercise_session_metrics').select(Object.keys(SessionSchema.shape).join(', '))
+        .eq('athlete_id', athleteId!).eq('exercise_id', exerciseId!)
+        .order('performed_at', { ascending: false }).limit(MAX_SESSIONS)
+      if (error) throw error
+      return z.array(SessionSchema).parse(data).map((r) => ({
+        assignmentId: r.assignment_id,
+        performedAt: r.performed_at,
+        workingSets: r.working_sets,
+        totalReps: r.total_reps,
+        maxReps: r.max_reps,
+        maxLoadKg: r.max_load_kg,
+        bodyweight: r.bodyweight,
+        loadBasis: r.load_basis,
+        e1rm: r.e1rm_kg !== null && r.e1rm_load_kg !== null && r.e1rm_reps !== null
+          ? { kg: r.e1rm_kg, loadKg: r.e1rm_load_kg, reps: r.e1rm_reps, lowReliability: r.e1rm_low_reliability ?? false }
+          : null,
+        tonnageKg: r.tonnage_kg,
+        tonnageSets: r.tonnage_sets,
+      }))
+    },
+  })
+}

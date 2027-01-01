@@ -231,3 +231,11 @@ Migration `20261229000001_6b1_load_basis` (colonne, contrainte, 21 exercices com
 - Base de saisie ou caractère unilatéral inconnus (exercice supprimé, ancien snapshot) : pas de tonnage.
 - Page Réalisé : bilan par exercice (meilleur e1RM et sa série, tonnage), sans total entre exercices.
 - Contrôle : `supabase/checks/6b2_metriques.sql`, à coller dans SQL Editor (17 lignes « OK », rien n'est conservé).
+- Décisions du 01/01/2027 : Epley appliquée aussi à 1 répétition (100 kg × 1 donne 103,3 kg) ; liste des 27 exercices `bodyweight` validée.
+
+### 6c — Progression par exercice
+- Page `/athletes/:id/progression` : exercices travaillés ; `?exercice=<id>` : courbe et tableau des séances. Accès depuis la fiche athlète et le bilan de la page Réalisé.
+- Vues `exercise_session_metrics` et `athlete_exercise_summary` (migration `20270102000002`), `security_invoker`. L'agrégation se fait en base : l'API tronque à 1000 lignes sans prévenir.
+- Une mesure à la fois (e1RM, charge maximale saisie, répétitions max, tonnage), avec choix de période (tout, 12 mois, 3 mois). Date = première série de travail de la séance. Plus de 10 répétitions : point creux. Aucune tendance calculée, aucun jugement.
+- Avertissement si la base de saisie (total, par haltère) change d'une séance à l'autre.
+- Contrôle : `supabase/checks/6c_progression.sql` (8 lignes « OK »).

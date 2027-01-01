@@ -1,10 +1,11 @@
+import { Link } from 'react-router-dom'
 import { useSetMetrics } from '../athletes/review'
 import { summarizeByExercise } from '../domain/metrics'
 import { fmt } from '../domain/review'
 import type { Snapshot } from '../domain/snapshot'
 
 /** Bilan chiffré de la séance, par exercice. Valeurs brutes : ni total entre exercices, ni score. */
-export function ExerciseMetrics({ assignmentId, snapshot }: { assignmentId: string; snapshot: Snapshot }) {
+export function ExerciseMetrics({ athleteId, assignmentId, snapshot }: { athleteId: string; assignmentId: string; snapshot: Snapshot }) {
   const q = useSetMetrics(assignmentId)
   if (q.isPending) return <p role="status" className="text-sm text-slate-500">Calcul du bilan…</p>
   if (q.isError) {
@@ -34,7 +35,11 @@ export function ExerciseMetrics({ assignmentId, snapshot }: { assignmentId: stri
           <tbody>
             {rows.map((s) => (
               <tr key={s.key} className="border-t align-top">
-                <td className="py-2 pr-3 font-medium">{s.label}</td>
+                <td className="py-2 pr-3 font-medium">
+                  {s.exerciseId
+                    ? <Link to={`/athletes/${athleteId}/progression?exercice=${s.exerciseId}`} className="underline">{s.label}</Link>
+                    : s.label}
+                </td>
                 <td className="py-2 pr-3">{s.workingSets}</td>
                 <td className="py-2 pr-3">{s.reps}</td>
                 <td className="py-2 pr-3">
