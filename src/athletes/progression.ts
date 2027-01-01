@@ -14,11 +14,11 @@ const SummarySchema = z.object({
 export type ExerciseSummaryRow = { exerciseId: string; label: string; sessions: number; lastPerformedAt: string }
 
 /** Exercices travaillés par l'athlète, du plus récent au plus ancien. */
-export function useExerciseSummaries(athleteId: string | undefined) {
+export function useExerciseSummaries(athleteId: string | undefined, enabled = true) {
   const userId = useAuth().session?.user.id
   return useQuery({
     queryKey: ['exercise-summaries', userId, athleteId],
-    enabled: !!userId && !!athleteId,
+    enabled: enabled && !!userId && !!athleteId,
     queryFn: async (): Promise<ExerciseSummaryRow[]> => {
       const { data, error } = await supabase
         .from('athlete_exercise_summary').select('exercise_id, name, name_fr, sessions, last_performed_at')
@@ -52,6 +52,12 @@ const SessionSchema = z.object({
   e1rm_low_reliability: z.boolean().nullable(),
   tonnage_kg: z.number().nullable(),
   tonnage_sets: z.number(),
+  ref_e1rm_kg: z.number().nullable(),
+  ref_load_kg: z.number().nullable(),
+  ref_reps: z.number().nullable(),
+  exercise_name: z.string().nullable(),
+  exercise_name_fr: z.string().nullable(),
+  exercise_load_basis: z.enum(['total', 'per_hand']).nullable(),
 })
 
 /** Séances d'un exercice, de la plus récente à la plus ancienne. */
@@ -78,6 +84,11 @@ export function useExerciseSessions(athleteId: string | undefined, exerciseId: s
         e1rm: r.e1rm_kg !== null && r.e1rm_load_kg !== null && r.e1rm_reps !== null
           ? { kg: r.e1rm_kg, loadKg: r.e1rm_load_kg, reps: r.e1rm_reps, lowReliability: r.e1rm_low_reliability ?? false }
           : null,
+        refE1rm: r.ref_e1rm_kg !== null && r.ref_load_kg !== null && r.ref_reps !== null
+          ? { kg: r.ref_e1rm_kg, loadKg: r.ref_load_kg, reps: r.ref_reps }
+          : null,
+        exerciseLabel: r.exercise_name_fr ?? r.exercise_name,
+        exerciseBasis: r.exercise_load_basis,
         tonnageKg: r.tonnage_kg,
         tonnageSets: r.tonnage_sets,
       }))

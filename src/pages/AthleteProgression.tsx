@@ -1,10 +1,17 @@
 import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { useAthlete } from '../athletes/api'
 import { MAX_SESSIONS, useExerciseSessions, useExerciseSummaries } from '../athletes/progression'
+import { useReferences } from '../athletes/references'
+import { useAuth } from '../auth/context'
+import type { Membership } from '../auth/membership'
 import { ProgressionChart } from '../components/ProgressionChart'
+import { ReferenceCheck } from '../components/ReferenceCheck'
 import { PERIODS, availableMetrics, inPeriod, mixedBasis, type MetricKey, type PeriodKey, type SessionMetric } from '../domain/progression'
+import type { Reference } from '../domain/reference'
+import { oneRmHistory, proposeReference } from '../domain/referenceCheck'
 import { fmt } from '../domain/review'
+import { parseISO } from '../lib/week'
 
 const dateOf = (iso: string): string => new Date(iso).toLocaleDateString('fr-FR')
 
@@ -17,7 +24,7 @@ function LoadError({ message, onRetry }: { message: string; onRetry: () => void 
   )
 }
 
-function Progression({ athleteId, sessions: all }: { athleteId: string; sessions: SessionMetric[] }) {
+function Progression({ athleteId, sessions: all, references }: { athleteId: string; sessions: SessionMetric[]; references: Reference[] }) {
   const [period, setPeriod] = useState<PeriodKey>('all')
   const sessions = inPeriod(all, period)
   const [chosen, setChosen] = useState<MetricKey | null>(null)
@@ -34,6 +41,10 @@ function Progression({ athleteId, sessions: all }: { athleteId: string; sessions
         }]
       }).reverse()
     : []
+  const mixed = mixedBasis(sessions)
+  // Référence comparable seulement si les charges sont saisies dans la base de l'exercice.
+  const comparable = metric?.key === 'e1rm' && !mixed && sessions.every((s) => s.maxLoadKg === null || s.loadBasis === s.exerciseBasis)
+  const steps = comparable ? [...references].reverse().map((r) => ({ at: parseISO(r.measured_on).setHours(0), value: r.value })) : []
   const perHand = sessions.some((s) => s.loadBasis === 'per_hand')
 
   return (
@@ -58,15 +69,16 @@ function Progression({ athleteId, sessions: all }: { athleteId: string; sessions
       {metric && points.length > 0 && (
         <section aria-label="Courbe" className="space-y-3 rounded-lg border bg-white p-4">
           <h2 className="text-sm font-medium">{metric.label}, en {metric.unit}</h2>
-          <ProgressionChart points={points} label={metric.label} unit={metric.unit} />
+          <ProgressionChart points={points} steps={steps} label={metric.label} unit={metric.unit} />
           <p className="text-xs text-slate-500">
             {metric.key === 'e1rm' && 'Formule d’Epley, meilleure série de travail de la séance. Une baisse peut venir d’une séance volontairement légère. '}
+            {steps.length > 0 && 'Trait plein : e1RM. Pointillés : 1RM de référence en vigueur à chaque date. '}
             {points.some((p) => p.hollow) && 'Point creux : fiabilité faible (plus de 10 répétitions). '}
             L’axe vertical ne commence pas à zéro.
           </p>
         </section>
       )}
-      {mixedBasis(sessions) ? (
+      {mixed ? (
         <p role="note" className="rounded border p-3 text-sm">
           Les charges ont été saisies tantôt au total, tantôt par haltère : e1RM et charges ne sont pas comparables d’une séance à l’autre.
         </p>
@@ -125,11 +137,15 @@ function Progression({ athleteId, sessions: all }: { athleteId: string; sessions
 
 export default function AthleteProgression() {
   const { id } = useParams()
+  const membership = useOutletContext<Membership>()
+  const userId = useAuth().session?.user.id
   const [params] = useSearchParams()
   const exerciseId = params.get('exercice')
   const athlete = useAthlete(id)
-  const list = useExerciseSummaries(id)
+  const list = useExerciseSummaries(id, !exerciseId)
   const sessions = useExerciseSessions(id, exerciseId)
+
+  const refs = useReferences(id ?? '')
 
   if (athlete.isPending) return <p className="text-slate-500">Chargement…</p>
   if (athlete.isError) return <p role="alert" className="text-red-600">Erreur : {athlete.error.message}</p>
@@ -145,7 +161,9 @@ export default function AthleteProgression() {
   const base = `/athletes/${a.id}/progression`
 
   if (exerciseId) {
-    const label = list.data?.find((e) => e.exerciseId === exerciseId)?.label
+    const label = sessions.data?.find((s) => s.exerciseLabel)?.exerciseLabel
+    const canManage = membership.role === 'admin' || (membership.role === 'coach' && a.coach_id === userId)
+    const history = oneRmHistory(refs.data ?? [], exerciseId)
     return (
       <div className="space-y-4">
         <Link to={base} className="text-sm text-slate-500 underline">← Progression de {a.full_name}</Link>
@@ -153,7 +171,18 @@ export default function AthleteProgression() {
         {sessions.isPending ? <p role="status" className="text-slate-500">Chargement…</p>
           : sessions.isError ? <LoadError message={sessions.error.message} onRetry={() => void sessions.refetch()} />
           : sessions.data.length === 0 ? <p className="text-slate-500">Aucune série de travail saisie pour cet exercice.</p>
-          : <Progression key={exerciseId} athleteId={a.id} sessions={sessions.data} />}
+          : (
+            <>
+              {refs.isError
+                ? <LoadError message={refs.error.message} onRetry={() => void refs.refetch()} />
+                : refs.data && sessions.data.some((s) => s.e1rm) && (
+                  <ReferenceCheck key={`${exerciseId}:${history[0]?.id ?? ''}`} athleteId={a.id} organizationId={a.organization_id}
+                    exerciseId={exerciseId} current={history[0]} proposal={proposeReference(sessions.data, history[0])}
+                    perHand={sessions.data.some((s) => s.exerciseBasis === 'per_hand')} canManage={canManage} />
+                )}
+              <Progression key={exerciseId} athleteId={a.id} sessions={sessions.data} references={history} />
+            </>
+          )}
       </div>
     )
   }

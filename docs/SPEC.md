@@ -239,3 +239,10 @@ Migration `20261229000001_6b1_load_basis` (colonne, contrainte, 21 exercices com
 - Une mesure à la fois (e1RM, charge maximale saisie, répétitions max, tonnage), avec choix de période (tout, 12 mois, 3 mois). Date = première série de travail de la séance. Plus de 10 répétitions : point creux. Aucune tendance calculée, aucun jugement.
 - Avertissement si la base de saisie (total, par haltère) change d'une séance à l'autre.
 - Contrôle : `supabase/checks/6c_progression.sql` (8 lignes « OK »).
+
+### 6d — Référence contre réalisé
+- Page de progression d'un exercice : 1RM de référence en vigueur, meilleur e1RM, et paliers de référence en pointillés sur la courbe e1RM.
+- Proposition seulement si l'e1RM dépasse la référence, sur une série de **10 répétitions ou moins**, lors d'une séance du même jour ou postérieure à la référence, et dans la base de saisie de l'exercice (total ou par haltère).
+- Le coach confirme : ajout d'une ligne `athlete_references` (`estimated`, `epley`, date de la séance, série en note). Jamais de mise à jour automatique ni d'écrasement. Réservé au coach responsable et à l'admin.
+- Les séances envoyées sont figées. Dans le builder, une ligne en % garde sa référence, même modifiée ; seules les lignes créées ensuite prennent la plus récente.
+- Colonnes `ref_*` et `exercise_*` de `exercise_session_metrics` (migration `20270102000003`). Contrôle : `supabase/checks/6d_reference.sql` (6 lignes « OK »).
