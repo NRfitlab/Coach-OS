@@ -14,6 +14,7 @@ const AthleteWeek = lazy(() => import('./pages/AthleteWeek'))
 const WeekAll = lazy(() => import('./pages/WeekAll'))
 const AthleteLinks = lazy(() => import('./pages/AthleteLinks'))
 const AssignmentReview = lazy(() => import('./pages/AssignmentReview'))
+const AthleteProgression = lazy(() => import('./pages/AthleteProgression'))
 const Home = lazy(() => import('./pages/Home'))
 const WorkoutBuilder = lazy(() => import('./pages/WorkoutBuilder'))
 const Exercises = lazy(() => import('./pages/Exercises'))
@@ -77,6 +78,7 @@ export default function App() {
         <Route path="athletes/:id" element={<AthleteDetail />} />
         <Route path="athletes/:id/liens" element={<AthleteLinks />} />
         <Route path="athletes/:id/liens/:assignmentId" element={<AssignmentReview />} />
+        <Route path="athletes/:id/progression" element={<AthleteProgression />} />
                 <Route
           path="athletes/:id/semaine"
           element={<Suspense fallback={<p className="text-slate-500">Chargement…</p>}><AthleteWeek /></Suspense>}
