@@ -2,7 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { useAuth } from '../auth/context'
 import type { SessionMetric } from '../domain/progression'
+import type { VolumeRow } from '../domain/volume'
 import { supabase } from '../lib/supabase'
+import { parseISO, toISO } from '../lib/week'
 
 const SummarySchema = z.object({
   exercise_id: z.string(),
@@ -89,6 +91,52 @@ export function useExerciseSessions(athleteId: string | undefined, exerciseId: s
           : null,
         exerciseLabel: r.exercise_name_fr ?? r.exercise_name,
         exerciseBasis: r.exercise_load_basis,
+        tonnageKg: r.tonnage_kg,
+        tonnageSets: r.tonnage_sets,
+      }))
+    },
+  })
+}
+
+/** L'API renvoie au plus 1000 lignes : au-delà, mieux vaut une erreur qu'un volume sous-estimé sans le dire. */
+const API_ROWS = 1000
+
+const VolumeSchema = z.object({
+  exercise_id: z.string(),
+  exercise_name: z.string().nullable(),
+  exercise_name_fr: z.string().nullable(),
+  performed_at: z.string(),
+  volume_sets: z.number(),
+  primary_muscles: z.array(z.string()).nullable(),
+  secondary_muscles: z.array(z.string()).nullable(),
+  working_sets: z.number(),
+  tonnage_kg: z.number().nullable(),
+  tonnage_sets: z.number(),
+})
+
+/** Toutes les séances de l'athlète depuis un lundi (AAAA-MM-JJ, heure locale). */
+export function useVolume(athleteId: string | undefined, from: string) {
+  const userId = useAuth().session?.user.id
+  return useQuery({
+    queryKey: ['volume', userId, athleteId, from],
+    enabled: !!userId && !!athleteId,
+    queryFn: async (): Promise<VolumeRow[]> => {
+      const start = parseISO(from)
+      start.setHours(0, 0, 0, 0)
+      const { data, error } = await supabase
+        .from('exercise_session_metrics').select(Object.keys(VolumeSchema.shape).join(', '))
+        .eq('athlete_id', athleteId!).gte('performed_at', start.toISOString())
+        .order('performed_at', { ascending: false }).limit(API_ROWS)
+      if (error) throw error
+      if (data.length >= API_ROWS) throw new Error('trop de séances sur cette période, choisissez-en une plus courte.')
+      return z.array(VolumeSchema).parse(data).map((r) => ({
+        exerciseId: r.exercise_id,
+        label: r.exercise_name_fr ?? r.exercise_name ?? 'Exercice supprimé',
+        day: toISO(new Date(r.performed_at)),
+        volumeSets: r.volume_sets,
+        primary: r.primary_muscles ?? [],
+        secondary: r.secondary_muscles ?? [],
+        workingSets: r.working_sets,
         tonnageKg: r.tonnage_kg,
         tonnageSets: r.tonnage_sets,
       }))
