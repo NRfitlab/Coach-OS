@@ -131,7 +131,7 @@ export function queueFinal(token: string, f: Final): void {
 
 // ---------- affichage : serveur + file locale ----------
 
-function toRow(s: SetInput): SetRow {
+export function toRow(s: SetInput): SetRow {
   return {
     lineId: s.lineId,
     setIndex: s.setIndex,

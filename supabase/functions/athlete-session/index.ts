@@ -15,8 +15,9 @@ const json = (status: number, body: unknown) =>
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{22}$/
 const MAX_BODY = 200_000
-const IMAGE_BUCKET = 'exercise-images'
-const SIGNED_SECONDS = 3600
+/** Contenu de la fiche montré au client : textes de `exercises`, lus en direct. */
+const SHEET_COLUMNS =
+  'id, name, name_fr, description, steps, cues, common_mistakes, body_zones, technique, level, unilateral, equipment, primary_muscles, secondary_muscles, movements(slug)'
 const DAY_MS = 86_400_000
 
 async function sha256Hex(s: string): Promise<string> {
@@ -134,22 +135,18 @@ Deno.serve(async (req) => {
       const exerciseIds = [...new Set(
         lite.data.blocks.flatMap((b) => b.lines.map((l) => l.exerciseId).filter((x): x is string => !!x)),
       )]
-      const images: Record<string, string[]> = {}
+      const sheets: Record<string, unknown> = {}
       if (exerciseIds.length > 0) {
-        const { data: ex, error: e2 } = await db.from('exercises').select('id, image_paths').in('id', exerciseIds)
+        // La clé de service ignore la RLS : bibliothèque commune ou exercices de l'organisation du lien, rien d'autre.
+        const { data: ex, error: e2 } = await db
+          .from('exercises')
+          .select(SHEET_COLUMNS)
+          .in('id', exerciseIds)
+          .or(`organization_id.is.null,organization_id.eq.${a.organization_id}`)
         if (e2) throw e2
-        const paths = [...new Set((ex ?? []).flatMap((e) => (e.image_paths as string[] | null) ?? []))]
-        const urls = new Map<string, string>()
-        if (paths.length > 0) {
-          const { data: signed, error: e3 } = await db.storage.from(IMAGE_BUCKET).createSignedUrls(paths, SIGNED_SECONDS)
-          if (e3) throw e3
-          for (const s of signed ?? []) if (s.signedUrl && s.path) urls.set(s.path, s.signedUrl)
-        }
-        for (const e of ex ?? []) {
-          const list = ((e.image_paths as string[] | null) ?? [])
-            .map((p) => urls.get(p))
-            .filter((u): u is string => !!u)
-          if (list.length > 0) images[e.id as string] = list
+        for (const { id, movements, ...sheet } of ex ?? []) {
+          const m = (Array.isArray(movements) ? movements[0] : movements) as { slug: string } | null | undefined
+          sheets[id as string] = { ...sheet, movement_slug: m?.slug ?? null }
         }
       }
 
@@ -175,7 +172,7 @@ Deno.serve(async (req) => {
           note: s.note,
           performedAt: s.performed_at,
         })),
-        images,
+        sheets,
       })
     }
 

@@ -190,7 +190,7 @@ export default function ExerciseAnimation({
                 type="button"
                 onClick={toggle}
                 aria-label={active ? 'Mettre en pause' : 'Lire'}
-                className="absolute bottom-0 right-0 flex h-11 w-11 items-center justify-center text-[#ffffffb3] hover:text-[#ffffff]"
+                className="absolute bottom-0 right-0 z-10 flex h-11 w-11 items-center justify-center text-[#ffffffb3] hover:text-[#ffffff]"
               >
                 {active ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}
               </button>

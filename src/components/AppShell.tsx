@@ -194,10 +194,6 @@ export default function AppShell({ email, membership, roleLabel }: {
             <Outlet context={membership} />
           </Suspense>
         </main>
-        <footer className="label-mono border-t bg-white px-4 py-3 text-slate-500 md:px-8">
-          Exercise data by{' '}
-          <a href="https://repdb.co" target="_blank" rel="noreferrer" className="underline">RepDB (repdb.co)</a>
-        </footer>
       </div>
     </div>
   )

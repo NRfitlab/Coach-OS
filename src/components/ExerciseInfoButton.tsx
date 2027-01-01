@@ -1,10 +1,11 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useCallback, useState } from 'react'
 
 const ExerciseInfoModal = lazy(() => import('./ExerciseInfoModal'))
 
 /** Bouton « i » : ouvre la fiche de l’exercice. La bibliothèque complète n’est chargée qu’au premier clic. */
 export default function ExerciseInfoButton({ exerciseId }: { exerciseId: string }) {
   const [open, setOpen] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
   return (
     <>
       <button
@@ -18,7 +19,7 @@ export default function ExerciseInfoButton({ exerciseId }: { exerciseId: string 
       </button>
       {open && (
         <Suspense fallback={null}>
-          <ExerciseInfoModal exerciseId={exerciseId} onClose={() => setOpen(false)} />
+          <ExerciseInfoModal exerciseId={exerciseId} onClose={close} />
         </Suspense>
       )}
     </>

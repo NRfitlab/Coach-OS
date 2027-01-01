@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { SheetSchema } from '../domain/exerciseSheet'
 import { SnapshotSchema } from '../domain/snapshot'
 
 const ENDPOINT = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/athlete-session`
@@ -27,7 +28,8 @@ export const SessionSchema = z.object({
   }),
   snapshot: SnapshotSchema,
   sets: z.array(SetRowSchema),
-  images: z.record(z.string(), z.array(z.string())),
+  /** Fiches des exercices, lues en direct. Absentes ou illisibles : la séance reste utilisable sans elles. */
+  sheets: z.record(z.string(), SheetSchema).catch({}),
 })
 export type Session = z.infer<typeof SessionSchema>
 export type SetRow = z.infer<typeof SetRowSchema>

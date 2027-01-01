@@ -68,19 +68,9 @@ Si la 3D est impossible, trois images de l'exercice prennent le relais.
 ## 4. La relier à l'exercice Supabase
 
 Aucune colonne ni aucun bucket à créer. Le lien se fait par `exercises.name`, le nom anglais, que l'application lit déjà.
-Dans `src/components/ExerciseSheet.tsx` (déjà fait dans le paquet `coach-os-animations-447.zip`) :
+`src/components/ExerciseSheet.tsx` (vue agrandie) et `src/components/ExerciseMedia.tsx` (geste cliquable) l'affichent déjà.
 
-```tsx
-import { ExerciseAnimation } from '../exercise-animations'
-```
-
-puis, juste au-dessus de `<ExerciseImages … />` :
-
-```tsx
-<ExerciseAnimation exercise={e.name} size="100%" className="mx-auto max-w-80" rotatable fallback={null} />
-```
-
-**C'est bon si** la fiche « Goblet squat » s'anime, et si la fiche d'un exercice personnel reste comme avant.
+**C'est bon si** la fiche « Goblet squat » s'anime, et si la fiche d'un exercice personnel s'affiche sans image.
 
 Si tu renommes un exercice dans Supabase (colonne `name`), renomme aussi son fichier dans `exercises/` et son image dans `posters/`. Changer `name_fr` est sans effet.
 

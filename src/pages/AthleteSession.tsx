@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { SessionBlocks, SessionHeader } from '../components/SessionBlocks'
-import { fetchSession, SessionError, type Session, type SessionErrorKind } from '../session/api'
+import { fetchSession, SessionError, type Session, type SessionErrorKind, type SetInput, type SetRow } from '../session/api'
+import FinalPanel from '../session/FinalPanel'
+import { viewOf } from '../session/guide/model'
+import ProgrammeGuide from '../session/guide/ProgrammeGuide'
 import {
   flush,
   getSyncStatus,
   loadCachedSession,
   overlay,
-  queueFinal,
+  queueSet,
   saveCachedSession,
+  toRow,
   usePending,
   useOnline,
   useSyncStatus,
-  type Final,
   type Pending,
   type SyncStatus,
 } from '../session/offline'
@@ -26,7 +28,6 @@ const MESSAGES: Record<SessionErrorKind, { title: string; text: string }> = {
   server: { title: 'Erreur', text: 'La séance ne peut pas être chargée pour le moment. Réessayez dans quelques minutes.' },
 }
 
-const RPE_OPTIONS = Array.from({ length: 19 }, (_, i) => 1 + i * 0.5)
 function SyncBanner(props: { pending: Pending; status: SyncStatus; online: boolean }) {
   const { pending, status, online } = props
   const n = Object.keys(pending.sets).length + (pending.final ? 1 : 0)
@@ -47,7 +48,7 @@ function SyncBanner(props: { pending: Pending; status: SyncStatus; online: boole
   }
   if (!text && rejected === 0) return null
   return (
-    <div role="status" className="sticky top-0 z-10 -mx-4 space-y-1 border-b bg-amber-100 px-4 py-2 text-sm text-amber-900">
+    <div role="status" className="sticky top-0 z-20 space-y-1 border-b bg-amber-100 px-4 py-2 text-sm text-amber-900">
       {text && <p>{text}</p>}
       {rejected > 0 && (
         <p>
@@ -59,91 +60,36 @@ function SyncBanner(props: { pending: Pending; status: SyncStatus; online: boole
   )
 }
 
-function FinalPanel(props: {
-  token: string
-  assignment: Session['assignment']
-  hasSets: boolean
-  pendingFinal: Final | undefined
-  onQueued: () => void
-}) {
-  const { token, assignment, hasSets, pendingFinal, onQueued } = props
-  const done = assignment.status === 'completed' || pendingFinal?.complete === true
-  const [rpe, setRpe] = useState(() => {
-    const v = pendingFinal?.sessionRpe ?? assignment.sessionRpe
-    return v !== null && v !== undefined ? String(v) : ''
-  })
-  const [comment, setComment] = useState(() => pendingFinal?.comment ?? assignment.comment ?? '')
-  const [submitted, setSubmitted] = useState(false)
-  const [localError, setLocalError] = useState<string | null>(null)
-
-  function submit() {
-    if (rpe === '') {
-      setLocalError('Indiquez le RPE de la séance.')
-      return
-    }
-    if (!hasSets) {
-      setLocalError('Validez au moins une série avant de terminer.')
-      return
-    }
-    setLocalError(null)
-    queueFinal(token, {
-      sessionRpe: Number(rpe),
-      comment: comment.trim() === '' ? null : comment.trim(),
-      complete: assignment.status !== 'completed',
-    })
-    setSubmitted(true)
-    onQueued()
-  }
-
-  return (
-    <section className="space-y-3 rounded-lg border-2 border-slate-900 p-3">
-      <h2 className="text-lg font-semibold">{done ? 'Séance terminée' : 'Terminer la séance'}</h2>
-      <label className="flex flex-col gap-1 text-sm text-slate-600">
-        RPE de la séance (1 à 10)
-        <select
-          className="h-11 rounded-md border bg-white px-2 text-base text-slate-900"
-          value={rpe}
-          onChange={(e) => setRpe(e.target.value)}
-        >
-          <option value="">Choisir</option>
-          {RPE_OPTIONS.map((v) => (
-            <option key={v} value={String(v)}>{String(v).replace('.', ',')}</option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm text-slate-600">
-        Commentaire pour le coach
-        <textarea
-          className="min-h-24 rounded-md border bg-white p-2 text-base text-slate-900"
-          maxLength={1000}
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-        />
-      </label>
-      <button
-        type="button"
-        onClick={submit}
-        className="h-12 w-full rounded-md bg-slate-900 text-base font-medium text-white"
-      >
-        {done ? 'Mettre à jour' : 'Terminer la séance'}
-      </button>
-      {pendingFinal ? (
-        <p className="text-sm text-amber-700">Enregistré sur ce téléphone, envoi en attente.</p>
-      ) : (
-        submitted && <p className="text-sm text-green-700">Enregistré.</p>
-      )}
-      {localError && <p role="alert" className="text-sm text-red-600">{localError}</p>}
-    </section>
-  )
-}
+const keyOf = (s: { lineId: string; setIndex: number }) => `${s.lineId}:${s.setIndex}`
+const sameSet = (a: SetRow, b: SetRow) =>
+  (['lineId', 'setIndex', 'reps', 'loadKg', 'rpe', 'durationS', 'distanceM', 'note'] as const).every((k) => a[k] === b[k])
 
 function SessionView({ token, data }: { token: string; data: Session }) {
   const qc = useQueryClient()
-  const { assignment, snapshot, sets, images } = data
+  const { assignment, snapshot, sets, sheets } = data
   const pending = usePending(token)
   const status = useSyncStatus()
   const online = useOnline()
-  const merged = useMemo(() => overlay(sets, pending), [sets, pending])
+  // Séries saisies ici et pas encore relues du serveur : sans elles, une série envoyée disparaîtrait le temps de la relecture.
+  const [own, setOwn] = useState<Record<string, SetRow>>({})
+  useEffect(() => {
+    setOwn((o) => Object.fromEntries(Object.entries(o).filter(([, r]) => !sets.some((s) => sameSet(s, r)))))
+  }, [sets])
+  const merged = useMemo(() => {
+    const rows = new Map(sets.map((s) => [keyOf(s), s]))
+    for (const [k, r] of Object.entries(own)) rows.set(k, r)
+    return overlay([...rows.values()], pending)
+  }, [sets, own, pending])
+  const view = useMemo(() => viewOf(snapshot, assignment.scheduledOn), [snapshot, assignment.scheduledOn])
+
+  // Le guide est une entrée d'historique : le bouton retour du téléphone ramène au programme, sans quitter la séance.
+  const location = useLocation(), navigate = useNavigate()
+  const guide = (location.state as { guide?: boolean } | null)?.guide === true
+  const onGuide = (v: boolean) => {
+    if (v === guide) return
+    if (v) void navigate(location, { state: { guide: true } })
+    else void navigate(-1)
+  }
 
   const runFlush = useCallback(() => {
     void flush(token).then((sent) => {
@@ -170,33 +116,35 @@ function SessionView({ token, data }: { token: string; data: Session }) {
   }, [runFlush])
 
   const done = assignment.status === 'completed' || pending.final?.complete === true
-  const statusLabel = done ? 'Terminée' : assignment.status === 'in_progress' || merged.rows.length > 0 ? 'En cours' : 'À faire'
+  const save = (list: SetInput[]) => {
+    for (const x of list) queueSet(token, x)
+    setOwn((o) => ({ ...o, ...Object.fromEntries(list.map((x) => [keyOf(x), toRow(x)])) }))
+    runFlush()
+  }
+  const isRefused = (r: SetRow) => merged.states[keyOf(r)] === 'rejected'
 
   return (
-    <main className="mx-auto max-w-md space-y-6 p-4 pb-16">
+    <main>
       <SyncBanner pending={pending} status={status} online={online} />
-      <SessionHeader snapshot={snapshot} scheduledOn={assignment.scheduledOn}>
-        <p className="text-sm text-slate-500">
-          {statusLabel} · {merged.rows.length} série{merged.rows.length > 1 ? 's' : ''} validée
-          {merged.rows.length > 1 ? 's' : ''}
-        </p>
-      </SessionHeader>
-
-      <SessionBlocks
-        token={token}
-        snapshot={snapshot}
-        images={images}
-        sets={merged.rows}
-        states={merged.states}
-        onQueued={runFlush}
-      />
-
-      <FinalPanel
-        token={token}
-        assignment={assignment}
-        hasSets={merged.rows.length > 0}
-        pendingFinal={pending.final}
-        onQueued={runFlush}
+      <ProgrammeGuide
+        view={view}
+        sheets={sheets}
+        sets={merged.rows.filter((r) => !isRefused(r))}
+        refused={merged.rows.filter(isRefused)}
+        onSave={save}
+        done={done}
+        guide={guide}
+        onGuide={onGuide}
+        toTop={() => window.scrollTo(0, 0)}
+        end={
+          <FinalPanel
+            token={token}
+            assignment={assignment}
+            hasSets={merged.rows.length > 0}
+            pendingFinal={pending.final}
+            onQueued={runFlush}
+          />
+        }
       />
     </main>
   )

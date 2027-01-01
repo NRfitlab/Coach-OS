@@ -4,6 +4,7 @@ import { useOutletContext } from 'react-router-dom'
 import type { Membership } from '../auth/membership'
 import { useExerciseLibrary, useExerciseReviews } from '../athletes/exerciseLibrary'
 import { messageOf } from '../lib/utils'
+import ExerciseReviewBox from './ExerciseReviewBox'
 import ExerciseSheet from './ExerciseSheet'
 
 function Message({ children, onClose }: { children: ReactNode; onClose: () => void }) {
@@ -41,13 +42,15 @@ export default function ExerciseInfoModal({ exerciseId, onClose }: { exerciseId:
   } else {
     const exercise = library.data.find((x) => x.id === exerciseId)
     body = exercise ? (
-      <ExerciseSheet
-        exercise={exercise}
-        organizationId={membership.organizationId}
-        review={reviews.data?.[exerciseId]}
-        canReview={membership.role !== 'assistant'}
-        onClose={onClose}
-      />
+      <ExerciseSheet exercise={exercise.name} label={exercise.name_fr ?? exercise.name} sheet={exercise} onClose={onClose}>
+        <ExerciseReviewBox
+          exerciseId={exercise.id}
+          organizationId={membership.organizationId}
+          review={reviews.data?.[exerciseId]}
+          canReview={membership.role !== 'assistant'}
+          custom={!!exercise.organization_id}
+        />
+      </ExerciseSheet>
     ) : (
       <Message onClose={onClose}><p>Fiche introuvable.</p></Message>
     )

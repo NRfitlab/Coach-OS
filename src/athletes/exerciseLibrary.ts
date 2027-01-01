@@ -1,39 +1,43 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
+import { SheetSchema, type Sheet } from '../domain/exerciseSheet'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/context'
 
 const MovementSchema = z.object({ slug: z.string() })
 
-const LibraryRowSchema = z.object({
+const LibraryRowSchema = SheetSchema.omit({ movement_slug: true }).extend({
   id: z.string(),
   organization_id: z.string().nullable(),
-  name: z.string(),
-  name_fr: z.string().nullable(),
-  description: z.string().nullable(),
-  steps: z.array(z.string()),
-  cues: z.array(z.string()),
-  common_mistakes: z.array(z.string()),
-  body_zones: z.array(z.string()),
-  technique: z.string().nullable(),
-  level: z.string().nullable(),
-  unilateral: z.boolean(),
-  equipment: z.array(z.string()),
-  primary_muscles: z.array(z.string()),
-  secondary_muscles: z.array(z.string()),
-  image_paths: z.array(z.string()),
-  media_credit: z.string().nullable(),
-  video_url: z.string().nullable(),
-  animation_url: z.string().nullable(),
   movements: z.union([MovementSchema, z.array(MovementSchema)]).nullable(),
 })
 
-export type LibraryExercise = Omit<z.infer<typeof LibraryRowSchema>, 'movements'> & {
-  movement_slug: string | null
-}
+export type LibraryExercise = Sheet & { id: string; organization_id: string | null }
 
 const LIBRARY_COLUMNS =
-  'id, organization_id, name, name_fr, description, steps, cues, common_mistakes, body_zones, technique, level, unilateral, equipment, primary_muscles, secondary_muscles, video_url, animation_url, image_paths, media_credit, movements(slug)'
+  'id, organization_id, name, name_fr, description, steps, cues, common_mistakes, body_zones, technique, level, unilateral, equipment, primary_muscles, secondary_muscles, movements(slug)'
+
+const toExercises = (data: unknown): LibraryExercise[] =>
+  z.array(LibraryRowSchema).parse(data).map(({ movements, ...r }) => {
+    const m = Array.isArray(movements) ? movements[0] : movements
+    return { ...r, movement_slug: m?.slug ?? null }
+  })
+
+/** Fiches des exercices d'une séance, indexées par identifiant : même source que la bibliothèque. */
+export function useExerciseSheets(ids: string[]) {
+  const userId = useAuth().session?.user.id
+  return useQuery({
+    queryKey: ['exercise-library', userId, 'sheets', [...ids].sort().join('|')],
+    enabled: !!userId,
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<Record<string, Sheet>> => {
+      if (ids.length === 0) return {}
+      const { data, error } = await supabase.from('exercises').select(LIBRARY_COLUMNS).in('id', ids)
+      if (error) throw error
+      return Object.fromEntries(toExercises(data).map((e) => [e.id, e]))
+    },
+  })
+}
 
 // Une seule requête pour toute la bibliothèque ; filtres et recherche dans le navigateur.
 export function useExerciseLibrary() {
@@ -48,10 +52,7 @@ export function useExerciseLibrary() {
         .select(LIBRARY_COLUMNS)
         .order('name')
       if (error) throw error
-      return z.array(LibraryRowSchema).parse(data).map(({ movements, ...r }) => {
-        const m = Array.isArray(movements) ? movements[0] : movements
-        return { ...r, movement_slug: m?.slug ?? null }
-      })
+      return toExercises(data)
     },
   })
 }

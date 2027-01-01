@@ -1,20 +1,27 @@
-import { useExercisePreviewImages } from '../athletes/exerciseImages'
+import { useMemo, useRef, useState } from 'react'
+import { useExerciseSheets } from '../athletes/exerciseLibrary'
 import type { Snapshot } from '../domain/snapshot'
-import { SessionBlocks, SessionHeader } from './SessionBlocks'
+import FinalPanel from '../session/FinalPanel'
+import { viewOf } from '../session/guide/model'
+import ProgrammeGuide from '../session/guide/ProgrammeGuide'
 
-const nothing = () => {}
-
-/** Aperçu coach : mêmes composants que la page ouverte par le client, champs inactifs. */
+/** Aperçu coach : le même programme guidé que la page ouverte par le client, champs inactifs. */
 export default function SessionPreview({ snapshot }: { snapshot: Snapshot }) {
   const ids = [...new Set(snapshot.blocks.flatMap((b) => b.lines.flatMap((l) => (l.exerciseId ? [l.exerciseId] : []))))]
-  const images = useExercisePreviewImages(ids)
+  const sheets = useExerciseSheets(ids)
+  const view = useMemo(() => viewOf(snapshot, null), [snapshot])
+  const [guide, setGuide] = useState(false), box = useRef<HTMLElement>(null)
   return (
     <section
+      ref={box}
       aria-label="Aperçu de la séance côté client"
-      className="max-h-[80vh] max-w-md space-y-6 overflow-y-auto rounded-lg border bg-slate-50 p-4"
+      className="max-h-[80vh] max-w-md overflow-y-auto rounded-lg border bg-slate-50"
     >
-      <SessionHeader snapshot={snapshot} scheduledOn={null} title="h2" />
-      <SessionBlocks token={null} snapshot={snapshot} images={images.data ?? {}} sets={[]} states={{}} onQueued={nothing} />
+      <ProgrammeGuide
+        view={view} sheets={sheets.data ?? {}} sheetsPending={sheets.isPending} sets={[]} refused={[]} onSave={null} done={false}
+        guide={guide} onGuide={setGuide} toTop={() => box.current?.scrollTo(0, 0)} embedded
+        end={<FinalPanel token={null} assignment={null} hasSets={false} pendingFinal={undefined} onQueued={() => {}} />}
+      />
     </section>
   )
 }
