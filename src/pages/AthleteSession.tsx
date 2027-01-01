@@ -64,7 +64,7 @@ const keyOf = (s: { lineId: string; setIndex: number }) => `${s.lineId}:${s.setI
 const sameSet = (a: SetRow, b: SetRow) =>
   (['lineId', 'setIndex', 'reps', 'loadKg', 'rpe', 'durationS', 'distanceM', 'note'] as const).every((k) => a[k] === b[k])
 
-function SessionView({ token, data }: { token: string; data: Session }) {
+function SessionView({ token, data, loading, onReload }: { token: string; data: Session; loading: boolean; onReload: () => void }) {
   const qc = useQueryClient()
   const { assignment, snapshot, sets, sheets } = data
   const pending = usePending(token)
@@ -128,7 +128,9 @@ function SessionView({ token, data }: { token: string; data: Session }) {
       <SyncBanner pending={pending} status={status} online={online} />
       <ProgrammeGuide
         view={view}
-        sheets={sheets}
+        sheets={sheets ?? {}}
+        sheetsState={sheets ? 'ready' : loading ? 'loading' : 'error'}
+        onRetrySheets={onReload}
         sets={merged.rows.filter((r) => !isRefused(r))}
         refused={merged.rows.filter(isRefused)}
         onSave={save}
@@ -177,8 +179,9 @@ export default function AthleteSession() {
     return <p className="p-6 text-slate-500">Chargement…</p>
   }
 
-  if (q.isError) {
-    const kind: SessionErrorKind = q.error instanceof SessionError ? q.error.kind : 'server'
+  const kind: SessionErrorKind = q.error instanceof SessionError ? q.error.kind : 'server'
+  // Une relecture qui échoue (panne passagère) ne doit pas effacer la séance déjà à l'écran.
+  if (q.isError && !(q.data && (kind === 'server' || kind === 'network'))) {
     const m = MESSAGES[kind]
     return (
       <main className="mx-auto max-w-md p-6">
@@ -188,5 +191,5 @@ export default function AthleteSession() {
     )
   }
 
-  return <SessionView token={token} data={q.data} />
+  return <SessionView token={token} data={q.data} loading={q.isFetching} onReload={() => void q.refetch()} />
 }

@@ -173,6 +173,8 @@ Deno.serve(async (req) => {
           performedAt: s.performed_at,
         })),
         sheets,
+        // Exigé par les pages client d'avant le programme guidé, encore ouvertes ou en ligne. À retirer ensuite.
+        images: {},
       })
     }
 

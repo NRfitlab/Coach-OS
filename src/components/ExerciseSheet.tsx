@@ -9,7 +9,7 @@ import {
   ZONE_LABEL,
   labelOf,
 } from '../domain/exerciseLabels'
-import type { Sheet } from '../domain/exerciseSheet'
+import type { Sheet, SheetsState } from '../domain/exerciseSheet'
 import { ExerciseAnimation } from '../exercise-animations'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -35,12 +35,14 @@ function Chip({ children }: { children: ReactNode }) {
  * Geste en grand et fiche de l'exercice : la seule vue agrandie de l'application (bibliothèque, builder, aperçu, page du client).
  * Fermeture : bouton, clic à l'extérieur, Échap. Elle s'affiche par-dessus l'écran sans le démonter : rien n'y est perdu.
  */
-export default function ExerciseSheet({ exercise, label, sheet, pending = false, clock, children, onClose }: {
+export default function ExerciseSheet({ exercise, label, sheet, state = 'ready', onRetry, clock, children, onClose }: {
   /** Nom anglais (`exercises.name`) : il désigne l'animation. */
   exercise: string | null
   label: string
-  sheet: Sheet | undefined
-  pending?: boolean
+  /** `undefined` : l'exercice n'a pas de fiche. `null` : fiche illisible. */
+  sheet: Sheet | null | undefined
+  state?: SheetsState
+  onRetry?: () => void
   /** Temps de repos restant, toujours visible en tête. */
   clock?: ReactNode
   /** Encart du coach (validation de la fiche). */
@@ -71,6 +73,7 @@ export default function ExerciseSheet({ exercise, label, sheet, pending = false,
         ...sheet.body_zones.map((z) => labelOf(ZONE_LABEL, z)),
       ].filter((c): c is string => !!c)
     : []
+  const status = sheet ? 'ready' : state !== 'ready' ? state : sheet === null ? 'error' : 'missing'
   const empty = !!sheet && !sheet.description && sheet.steps.length + sheet.cues.length + sheet.common_mistakes.length === 0
 
   return (
@@ -105,7 +108,14 @@ export default function ExerciseSheet({ exercise, label, sheet, pending = false,
         <div tabIndex={0} role="region" aria-label="Explications" className="min-w-0 flex-1 space-y-4 p-4 lg:overflow-y-auto lg:overscroll-contain lg:p-6">
           {chips.length > 0 && <div className="flex flex-wrap gap-1">{chips.map((c) => <Chip key={c}>{c}</Chip>)}</div>}
           {children}
-          {!sheet && <p className="text-slate-600">{pending ? 'Chargement de la fiche…' : 'La fiche de cet exercice n’est pas disponible.'}</p>}
+          {status === 'loading' && <p role="status" className="text-slate-600">Chargement de la fiche…</p>}
+          {status === 'error' && (
+            <div role="alert" className="space-y-2">
+              <p className="text-slate-700">Les explications n’ont pas pu être chargées.</p>
+              {onRetry && <button type="button" onClick={onRetry} className="h-11 rounded border border-slate-400 px-4">Réessayer</button>}
+            </div>
+          )}
+          {status === 'missing' && <p className="text-slate-600">Cet exercice n’a pas encore de fiche.</p>}
           {empty && <p className="text-slate-600">Cette fiche n’a pas encore d’explications.</p>}
           {sheet && (
             <>

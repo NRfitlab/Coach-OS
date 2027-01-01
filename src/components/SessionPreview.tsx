@@ -18,7 +18,7 @@ export default function SessionPreview({ snapshot }: { snapshot: Snapshot }) {
       className="max-h-[80vh] max-w-md overflow-y-auto rounded-lg border bg-slate-50"
     >
       <ProgrammeGuide
-        view={view} sheets={sheets.data ?? {}} sheetsPending={sheets.isPending} sets={[]} refused={[]} onSave={null} done={false}
+        view={view} sheets={sheets.data ?? {}} sheetsState={sheets.data ? 'ready' : sheets.isFetching ? 'loading' : 'error'} onRetrySheets={() => void sheets.refetch()} sets={[]} refused={[]} onSave={null} done={false}
         guide={guide} onGuide={setGuide} toTop={() => box.current?.scrollTo(0, 0)} embedded
         end={<FinalPanel token={null} assignment={null} hasSets={false} pendingFinal={undefined} onQueued={() => {}} />}
       />

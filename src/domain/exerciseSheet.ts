@@ -18,3 +18,8 @@ export const SheetSchema = z.object({
   movement_slug: z.string().nullable(),
 })
 export type Sheet = z.infer<typeof SheetSchema>
+
+/** Fiches d'une séance par identifiant d'exercice. `null` : fiche reçue mais illisible. */
+export type Sheets = Record<string, Sheet | null>
+/** Où en est la lecture des fiches : une fiche absente et un chargement raté ne se confondent pas. */
+export type SheetsState = 'ready' | 'loading' | 'error'
