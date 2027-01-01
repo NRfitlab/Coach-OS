@@ -24,6 +24,7 @@ import { FieldsLine } from '../components/ExerciseFields'
 import { LibreLine } from '../components/LibreFields'
 import { LineAdd, ModeHeader } from '../components/LineAdd'
 import { MobilityLine } from '../components/MobilityFields'
+import { OutdatedRefs } from '../components/OutdatedRefs'
 import { PowerLine } from '../components/PowerFields'
 import { RecoveryLine } from '../components/RecoveryFields'
 import type { Athlete } from '../domain/athlete'
@@ -466,6 +467,7 @@ function Builder({ athlete, w, refs, exercises, canEdit }: {
           Durée incomplète : renseignez les paramètres des blocs AMRAP, EMOM, For Time, Circuit ou Intervalles.
         </p>
       )}
+      <OutdatedRefs w={w} refs={refs} names={names} canEdit={canEdit} />
       <AssignPanel athlete={athlete} workout={w} refs={refs} />
       {!canEdit && <p className="text-sm text-slate-500">Lecture seule.</p>}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
