@@ -28,8 +28,11 @@ export const SessionSchema = z.object({
   }),
   snapshot: SnapshotSchema,
   sets: z.array(SetRowSchema),
-  /** Fiches des exercices, lues en direct. Absentes ou illisibles : la séance reste utilisable sans elles. */
-  sheets: z.record(z.string(), SheetSchema).catch({}),
+  /**
+   * Fiches des exercices, lues en direct. `null` : non reçues ; une fiche illisible vaut `null` sans emporter les autres.
+   * La séance reste utilisable sans elles, mais l'écran le signale.
+   */
+  sheets: z.record(z.string(), SheetSchema.nullable().catch(null)).nullable().catch(null),
 })
 export type Session = z.infer<typeof SessionSchema>
 export type SetRow = z.infer<typeof SetRowSchema>

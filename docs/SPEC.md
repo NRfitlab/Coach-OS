@@ -205,6 +205,8 @@ via Edge Function (jeton aléatoire, stocké haché, expiration, limité à une 
 - **Un seul composant** : `src/components/ExerciseSheet.tsx` (bibliothèque, bouton « i » du builder, aperçu, page du client). `ExerciseMedia` rend le geste cliquable. Fermeture : bouton, clic à l'extérieur, Échap.
 - **Textes lus en direct** dans `exercises`, jamais copiés dans le snapshot : une fiche modifiée l'est partout, liens déjà envoyés compris. Le client, sans compte, les reçoit de `athlete-session` (`sheets`, limité à la bibliothèque commune et à l'organisation du lien).
 - L'état de validation des fiches n'est pas transmis au client.
+- **Textes non reçus** : message et bouton « Réessayer » (fonction pas à jour, panne) ; message distinct si l'exercice n'a pas de fiche. Toute modification de `athlete-session` demande un déploiement à part (`npx supabase functions deploy athlete-session`) : GitHub Actions ne publie que le site.
+- `images: {}` reste dans la réponse pour les pages client antérieures ; à retirer une fois ces pages disparues.
 - **Tests** : `npm test` (les parcours dans le navigateur demandent Playwright, sinon ils sont ignorés).
 
 ## 6 — Charge, e1RM, rapport (décisions du 27-29/12/2026)

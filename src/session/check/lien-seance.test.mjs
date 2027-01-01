@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
+import { createRequire, stripTypeScriptTypes } from 'node:module'
 import { after, before, describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
@@ -77,6 +77,47 @@ describe('association exercice et animation', () => {
   })
 })
 
+describe('fiches transmises au client par la vraie Edge Function', () => {
+  const LONG = `${'Phrase longue. '.repeat(120)}Fin.`
+  const rows = { exercises: [{ ...SQUAT, description: LONG }, OWN, BENCH] }
+  let filter = null
+
+  /** Exécute le fichier déployé, avec une base de test à la place de supabase-js. */
+  async function call(body) {
+    const source = readFileSync(new URL('supabase/functions/athlete-session/index.ts', `file://${root}`), 'utf8')
+      .replace("'npm:@supabase/supabase-js@2'", `'data:text/javascript,export const createClient = (...a) => globalThis.testClient(...a)'`)
+      .replace("'npm:zod@3'", `'${import.meta.resolve('zod')}'`)
+    let handler
+    const from = (table) => {
+      let wanted = null, columns = ''
+      const answer = () => {
+        if (table === 'assignments') return { id: id(99), organization_id: ORG, scheduled_on: DAY, status: 'assigned', snapshot: OLD_SNAPSHOT, token_expires_at: '2999-01-01T00:00:00Z', completed_at: null, session_rpe: null, athlete_comment: null }
+        const names = columns.split(',').map((c) => c.trim().replace(/\(.*/, ''))
+        return (rows[table] ?? []).filter((r) => !wanted || wanted.includes(r.id)).map((r) => Object.fromEntries(names.map((n) => [n, r[n]])))
+      }
+      const q = { select: (c) => { columns = c; return q }, in: (_, v) => { wanted = v; return q }, or: (f) => { filter = f; return q }, eq: () => q, order: () => q, maybeSingle: () => q, then: (ok) => ok({ data: answer(), error: null }) }
+      return q
+    }
+    globalThis.testClient = () => ({ from })
+    globalThis.Deno = { serve: (h) => { handler = h }, env: { get: () => 'http://test' } }
+    await import(`data:text/javascript;base64,${Buffer.from(stripTypeScriptTypes(source, { mode: 'transform' })).toString('base64')}`)
+    const res = await handler(new Request('http://test', { method: 'POST', body: JSON.stringify(body) }))
+    return { status: res.status, json: await res.json() }
+  }
+
+  test('la page du client lit le texte exact de la base, même long', async () => {
+    const { SessionSchema } = await vite.ssrLoadModule('/src/session/api.ts')
+    const { status, json } = await call({ action: 'get', token: 'a'.repeat(22) })
+    assert.equal(status, 200)
+    const { sheets } = SessionSchema.parse(json)
+    assert.ok(sheets, 'la fonction n’envoie pas les fiches')
+    for (const r of rows.exercises) assert.deepEqual(sheets[r.id], sheetOf(r))
+    assert.equal(sheets[ROW.id], undefined, 'exercice sans fiche')
+    assert.equal(filter, `organization_id.is.null,organization_id.eq.${ORG}`)
+    assert.ok(json.images, 'les pages client déjà ouvertes exigent encore ce champ')
+  })
+})
+
 describe('programme guidé, toutes dimensions de séance', async () => {
   globalThis.window ??= { matchMedia: () => ({ matches: false }) }
   const { SESSIONS } = await vite.ssrLoadModule('/src/session/check/seances.ts')
@@ -85,7 +126,7 @@ describe('programme guidé, toutes dimensions de séance', async () => {
   const { SnapshotSchema } = await vite.ssrLoadModule('/src/domain/snapshot.ts')
   const { createElement } = await import('react'), { renderToStaticMarkup } = await import('react-dom/server')
   const escape = (t) => renderToStaticMarkup(createElement('i', null, t)).slice(3, -4)
-  const render = (view) => renderToStaticMarkup(createElement(Guide, { view, sheets: {}, sets: [], refused: [], onSave() {}, done: false, end: null, guide: false, onGuide() {}, toTop() {} }))
+  const render = (view) => renderToStaticMarkup(createElement(Guide, { view, sheets: {}, sheetsState: 'ready', onRetrySheets() {}, sets: [], refused: [], onSave() {}, done: false, end: null, guide: false, onGuide() {}, toTop() {} }))
 
   for (const [key, { snapshot }] of [...Object.entries(SESSIONS), ['ancienne', { snapshot: SnapshotSchema.parse(OLD_SNAPSHOT) }]]) {
     test(`séance « ${key} » : rien ne manque au programme`, () => {
@@ -107,7 +148,7 @@ describe('programme guidé, toutes dimensions de séance', async () => {
 // ---------- avec navigateur ----------
 describe('parcours dans le navigateur', { skip: chromium ? false : 'Playwright absent' }, () => {
   const site = 'http://localhost:5390/'
-  const db = { assignments: [], workout: workoutRow(), sheets: true, refuse: null }
+  const db = { assignments: [], workout: workoutRow(), sheets: true, broken: false, refuse: null }
   const hash = (t) => createHash('sha256').update(t).digest('hex')
   const OLD_TOKEN = 'ancienlien-ancienlien1'
   let browser, coach, link
@@ -139,6 +180,7 @@ describe('parcours dans le navigateur', { skip: chromium ? false : 'Playwright a
           assignment: { id: a.id, scheduledOn: a.scheduled_on, status: 'assigned', completedAt: null, sessionRpe: null, comment: null, expiresAt: a.token_expires_at },
           snapshot: a.snapshot, sets: a.sets ?? [],
           ...(db.sheets && { sheets: Object.fromEntries(EXERCISES.map((e) => [e.id, sheetOf(e)])) }),
+          ...(db.broken && { sheets: { ...Object.fromEntries(EXERCISES.map((e) => [e.id, sheetOf(e)])), [BENCH.id]: { name: 1 } } }),
         })
       }
       if (table === 'organization_members') return rows([{ role: 'coach', organization_id: ORG }])
@@ -296,15 +338,40 @@ describe('parcours dans le navigateur', { skip: chromium ? false : 'Playwright a
     await context.close()
   })
 
-  test('un lien envoyé avant le programme guidé fonctionne, même sans fiches reçues', async () => {
+  test('fiches non reçues : le client en est averti et peut réessayer, sans perdre sa séance', async () => {
     db.sheets = false
     const { page, context } = await client(`${site}#/s/${OLD_TOKEN}`)
     await open(page, 'Rameur')
     await zoom(page, 'Rameur').click()
-    await sheet(page).getByText('La fiche de cet exercice n’est pas disponible.').waitFor()
+    await sheet(page).getByText('Les explications n’ont pas pu être chargées.').waitFor()
     await sheet(page).locator('[data-exercise-animation="ready"]').waitFor({ timeout: 30_000 })
-    await context.close()
     db.sheets = true
+    await sheet(page).getByRole('button', { name: 'Réessayer' }).click()
+    await sheet(page).getByText('Description de Row ergometer.').waitFor()
+    await page.keyboard.press('Escape')
+    await page.getByText('12 min, le plus de tours possible').last().waitFor()
+    await context.close()
+  })
+
+  test('une fiche illisible ou absente n’emporte pas les autres, et rien ne reste de la précédente', async () => {
+    db.broken = true
+    const removed = EXERCISES.pop()
+    const { page, context } = await client(link)
+    await open(page, 'Développé incliné')
+    await zoom(page, 'Rowing barre').click()
+    await sheet(page).getByText('Description de Barbell row.').waitFor()
+    await page.keyboard.press('Escape')
+    await zoom(page, 'Développé incliné').click()
+    await sheet(page).getByText('Les explications n’ont pas pu être chargées.').waitFor()
+    assert.ok(!(await sheet(page).innerText()).includes('Barbell row'))
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Programme' }).click()
+    await open(page, 'Rameur')
+    await zoom(page, 'Rameur').click()
+    await sheet(page).getByText('Cet exercice n’a pas encore de fiche.').waitFor()
+    await context.close()
+    EXERCISES.push(removed)
+    db.broken = false
   })
 
   test('série refusée par le serveur : à valider de nouveau, avec ses valeurs', async () => {

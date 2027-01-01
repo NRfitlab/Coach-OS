@@ -3,7 +3,7 @@
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import ExerciseMedia from '../../components/ExerciseMedia'
-import type { Sheet } from '../../domain/exerciseSheet'
+import type { Sheets, SheetsState } from '../../domain/exerciseSheet'
 import type { SetInput, SetRow } from '../api'
 import { draftOfSaved, sameDraft, toSet, type Draft, type Field } from '../fields'
 import { countDone, doseOfSet, isDone, savedOf, type Block, type Item, type View } from './model'
@@ -24,8 +24,9 @@ const unitText = (f: Field) => (f.key === 'loadKg' ? (f.unit === 'kg par haltèr
 
 export type GuideProps = {
   view: View
-  sheets: Record<string, Sheet>
-  sheetsPending?: boolean
+  sheets: Sheets
+  sheetsState: SheetsState
+  onRetrySheets: () => void
   /** Séries validées ; `refused` : refusées par le serveur, à corriger. */
   sets: SetRow[]
   refused: SetRow[]
@@ -136,7 +137,7 @@ function Guide({ unit, onRest, onNext, after, toTop, ...shared }: { unit: Unit; 
   )
 }
 
-export default function ProgrammeGuide({ view, sheets, sheetsPending, sets, refused, onSave, done, end, guide, onGuide, toTop, embedded = false }: GuideProps) {
+export default function ProgrammeGuide({ view, sheets, sheetsState, onRetrySheets, sets, refused, onSave, done, end, guide, onGuide, toTop, embedded = false }: GuideProps) {
   const units = unitsOf(view), count = units.filter((u) => unitDone(u, sets)).length, left = units.filter((u) => u.rows > 0 && !unitDone(u, sets))
   const [at, setAt] = useState(() => { const i = units.findIndex((u) => u.rows > 0 && !unitDone(u, sets)); return i < 0 ? units.length : i })
   const [rest, setRest] = useState<RestTimer | null>(null)
@@ -152,7 +153,7 @@ export default function ProgrammeGuide({ view, sheets, sheetsPending, sets, refu
   useEffect(() => { latest.current() }, [guide])
   const media = (x: Item, className: string) => x.hasExercise && (
     <ExerciseMedia
-      exercise={x.exercise} label={x.name} sheet={x.exerciseId ? sheets[x.exerciseId] : undefined} pending={sheetsPending}
+      exercise={x.exercise} label={x.name} sheet={x.exerciseId ? sheets[x.exerciseId] : undefined} state={sheetsState} onRetry={onRetrySheets}
       clock={rest && <RestClock rest={rest} />} className={className}
     />
   )
