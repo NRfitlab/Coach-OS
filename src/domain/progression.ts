@@ -9,6 +9,11 @@ export type SessionMetric = {
   bodyweight: boolean
   loadBasis: 'total' | 'per_hand' | null
   e1rm: { kg: number; loadKg: number; reps: number; lowReliability: boolean } | null
+  /** Meilleur e1RM des séries de 10 répétitions ou moins, seul utilisable comme référence. */
+  refE1rm: { kg: number; loadKg: number; reps: number } | null
+  exerciseLabel: string | null
+  /** Base de saisie par défaut de l'exercice, celle de ses 1RM de référence. */
+  exerciseBasis: 'total' | 'per_hand' | null
   tonnageKg: number | null
   tonnageSets: number
 }
