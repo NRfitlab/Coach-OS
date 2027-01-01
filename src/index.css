@@ -108,6 +108,11 @@ html[data-theme="light"] {
   text-transform: uppercase;
 }
 
+/* Fiche ouverte : l'écran derrière ne défile pas et garde sa position. */
+html:has(dialog[data-exercise-sheet][open]) {
+  overflow: hidden;
+}
+
 @layer base {
   /* Tailwind v4 colore les bordures comme le texte : couleur douce par défaut. */
   *,

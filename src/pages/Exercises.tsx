@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import type { Membership } from '../auth/membership'
@@ -18,6 +18,7 @@ import {
   labelOf,
 } from '../domain/exerciseLabels'
 import { messageOf } from '../lib/utils'
+import ExerciseReviewBox from '../components/ExerciseReviewBox'
 import ExerciseSheet from '../components/ExerciseSheet'
 
 type Opt = { value: string; label: string }
@@ -77,6 +78,7 @@ export default function Exercises() {
   const [movement, setMovement] = useState('')
   const [review, setReview] = useState<ReviewFilter>('')
   const [openId, setOpenId] = useState<string | null>(null)
+  const close = useCallback(() => setOpenId(null), [])
 
   const items = library.data ?? EMPTY_ITEMS
   const reviews = reviewsQuery.data ?? EMPTY_REVIEWS
@@ -138,13 +140,15 @@ export default function Exercises() {
   return (
     <div className="space-y-4">
       {opened && (
-        <ExerciseSheet
-          exercise={opened}
-          organizationId={membership.organizationId}
-          review={reviews[opened.id]}
-          canReview={membership.role !== 'assistant'}
-          onClose={() => setOpenId(null)}
-        />
+        <ExerciseSheet exercise={opened.name} label={opened.name_fr ?? opened.name} sheet={opened} onClose={close}>
+          <ExerciseReviewBox
+            exerciseId={opened.id}
+            organizationId={membership.organizationId}
+            review={reviews[opened.id]}
+            canReview={membership.role !== 'assistant'}
+            custom={!!opened.organization_id}
+          />
+        </ExerciseSheet>
       )}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="font-display text-3xl font-bold tracking-tight">Exercices</h1>

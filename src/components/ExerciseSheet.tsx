@@ -1,6 +1,5 @@
-import { useEffect } from 'react'
-import type { ReactNode } from 'react'
-import { useSetReviewed, type ExerciseReview, type LibraryExercise } from '../athletes/exerciseLibrary'
+import { X } from 'lucide-react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import {
   EQUIPMENT_LABEL,
   EXERCISE_LEVEL_LABEL,
@@ -10,200 +9,121 @@ import {
   ZONE_LABEL,
   labelOf,
 } from '../domain/exerciseLabels'
+import type { Sheet } from '../domain/exerciseSheet'
 import { ExerciseAnimation } from '../exercise-animations'
-import { formatDate, messageOf } from '../lib/utils'
-import ExerciseImages from './ExerciseImages'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-1">
-      <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+      <h3 className="font-semibold">{title}</h3>
       {children}
     </section>
   )
 }
 
 function ItemList({ items, ordered }: { items: string[]; ordered?: boolean }) {
-  if (items.length === 0) return null
-  const className = `${ordered ? 'list-decimal' : 'list-disc'} space-y-1 pl-5 text-sm text-slate-700`
+  const className = `${ordered ? 'list-decimal' : 'list-disc'} space-y-1 pl-5 text-slate-700`
   const rows = items.map((s, i) => <li key={i}>{s}</li>)
   return ordered ? <ol className={className}>{rows}</ol> : <ul className={className}>{rows}</ul>
 }
 
 function Chip({ children }: { children: ReactNode }) {
-  return <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{children}</span>
+  return <span className="rounded bg-slate-200 px-2 py-0.5 text-xs text-slate-700">{children}</span>
 }
 
-export default function ExerciseSheet(props: {
-  exercise: LibraryExercise
-  organizationId: string
-  review: ExerciseReview | undefined
-  canReview: boolean
+/**
+ * Geste en grand et fiche de l'exercice : la seule vue agrandie de l'application (bibliothèque, builder, aperçu, page du client).
+ * Fermeture : bouton, clic à l'extérieur, Échap. Elle s'affiche par-dessus l'écran sans le démonter : rien n'y est perdu.
+ */
+export default function ExerciseSheet({ exercise, label, sheet, pending = false, clock, children, onClose }: {
+  /** Nom anglais (`exercises.name`) : il désigne l'animation. */
+  exercise: string | null
+  label: string
+  sheet: Sheet | undefined
+  pending?: boolean
+  /** Temps de repos restant, toujours visible en tête. */
+  clock?: ReactNode
+  /** Encart du coach (validation de la fiche). */
+  children?: ReactNode
   onClose: () => void
 }) {
-  const { exercise: e, organizationId, review, canReview, onClose } = props
-  const setReviewed = useSetReviewed()
+  const ref = useRef<HTMLDialogElement>(null), outside = useRef(false), origin = useRef<Element | null>(null), title = useId()
 
   useEffect(() => {
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const dialog = ref.current
+    origin.current ??= document.activeElement
+    if (dialog && !dialog.open) dialog.showModal()
+    return () => { if (origin.current instanceof HTMLElement) origin.current.focus({ preventScroll: true }) }
+  }, [])
+  // Bouton « retour » du téléphone : la page change derrière, la fiche ne doit pas rester ouverte.
+  useEffect(() => {
+    window.addEventListener('popstate', onClose)
+    return () => window.removeEventListener('popstate', onClose)
   }, [onClose])
 
-  const reviewed = !!review
   const muscles = (list: string[]) => list.map((m) => labelOf(MUSCLE_LABEL, m)).join(', ')
+  const chips = sheet
+    ? [
+        sheet.movement_slug && labelOf(MOVEMENT_LABEL, sheet.movement_slug),
+        sheet.level && labelOf(EXERCISE_LEVEL_LABEL, sheet.level),
+        sheet.technique && labelOf(TECHNIQUE_LABEL, sheet.technique),
+        sheet.unilateral && 'Un côté à la fois',
+        ...sheet.body_zones.map((z) => labelOf(ZONE_LABEL, z)),
+      ].filter((c): c is string => !!c)
+    : []
+  const empty = !!sheet && !sheet.description && sheet.steps.length + sheet.cues.length + sheet.common_mistakes.length === 0
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={onClose}>
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="exercise-sheet-title"
-        className="h-full w-full max-w-lg space-y-4 overflow-y-auto bg-white p-6 shadow-xl"
-        onClick={(ev) => ev.stopPropagation()}
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 id="exercise-sheet-title" className="text-lg font-semibold">
-              {e.name_fr ?? e.name}
-            </h2>
-            {e.name_fr && <p className="text-sm text-slate-500">{e.name}</p>}
+    <dialog
+      ref={ref}
+      data-exercise-sheet
+      aria-labelledby={title}
+      onCancel={(e) => { e.preventDefault(); onClose() }}
+      onClose={onClose}
+      // Un glissement qui fait tourner le geste peut finir dehors : seul un clic commencé dehors ferme.
+      onPointerDown={(e) => { outside.current = e.target === ref.current }}
+      onClick={(e) => { if (outside.current && e.target === ref.current) onClose() }}
+      className="m-auto mb-0 max-h-[92dvh] w-full max-w-none flex-col overflow-hidden rounded-t-lg border border-slate-300 bg-slate-50 p-0 text-slate-900 backdrop:bg-[#000000b3] open:flex sm:mb-auto sm:w-[calc(100vw-3rem)] sm:max-w-xl sm:rounded-lg lg:max-w-5xl"
+    >
+      <header className="flex flex-none items-start justify-between gap-3 border-b border-slate-300 py-2 pl-4 pr-2 lg:pl-6">
+        <div className="min-w-0 py-1.5">
+          <h2 id={title} className="text-lg font-semibold leading-snug [overflow-wrap:anywhere]">{label}</h2>
+          {exercise && exercise !== label && <p className="text-sm text-slate-600">{exercise}</p>}
+        </div>
+        <div className="flex flex-none items-center gap-2">
+          {clock}
+          <button type="button" onClick={onClose} aria-label="Fermer" title="Fermer" className="flex h-11 w-11 items-center justify-center rounded text-slate-700 hover:bg-slate-200"><X aria-hidden /></button>
+        </div>
+      </header>
+
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain lg:flex lg:overflow-hidden">
+        {exercise && (
+          <div className="flex-none empty:hidden max-lg:mx-auto max-lg:max-w-80 max-lg:px-4 max-lg:pt-4 lg:overflow-y-auto lg:p-6 lg:pr-0">
+            <ExerciseAnimation exercise={exercise} className="lg:w-[min(26rem,calc((92dvh-8rem)*0.8))]!" rotatable fallback={null} />
           </div>
-          <button type="button" onClick={onClose} className="shrink-0 rounded border px-3 py-1 text-sm">
-            Fermer
-          </button>
-        </div>
-
-        <div className="flex flex-wrap gap-1">
-          {e.movement_slug && <Chip>{labelOf(MOVEMENT_LABEL, e.movement_slug)}</Chip>}
-          {e.level && <Chip>{labelOf(EXERCISE_LEVEL_LABEL, e.level)}</Chip>}
-          {e.technique && <Chip>{labelOf(TECHNIQUE_LABEL, e.technique)}</Chip>}
-          {e.unilateral && <Chip>Un côté à la fois</Chip>}
-          {e.body_zones.map((z) => (
-            <Chip key={z}>{labelOf(ZONE_LABEL, z)}</Chip>
-          ))}
-          {e.organization_id && <Chip>Personnalisé</Chip>}
-        </div>
-
-        <ExerciseAnimation
-          exercise={e.name}
-          size="100%"
-          className="mx-auto max-w-80"
-          rotatable
-          fallback={null}
-        />
-
-        <ExerciseImages paths={e.image_paths} alt={e.name_fr ?? e.name} />
-
-        <div className="rounded border bg-slate-50 p-3 text-sm">
-          {reviewed ? (
-            <p className="text-green-800">
-              Fiche validée le {formatDate(review.reviewed_at.slice(0, 10))}.
-            </p>
-          ) : (
-            <p className="text-amber-800">
-              Fiche rédigée par Coach OS à partir de pratiques usuelles, à relire avant usage.
-            </p>
-          )}
-          {canReview ? (
-            <button
-              type="button"
-              disabled={setReviewed.isPending}
-              onClick={() =>
-                setReviewed.mutate({ organizationId, exerciseId: e.id, reviewed: !reviewed })
-              }
-              className="mt-2 rounded border bg-white px-3 py-1 text-sm disabled:opacity-50"
-            >
-              {reviewed ? 'Retirer la validation' : 'Valider la fiche'}
-            </button>
-          ) : (
-            <p className="mt-2 text-slate-500">
-              Seuls l’administrateur et les coachs valident les fiches.
-            </p>
-          )}
-          {setReviewed.isError && (
-            <p role="alert" className="mt-2 text-red-600">
-              Erreur : {messageOf(setReviewed.error)}
-            </p>
+        )}
+        <div tabIndex={0} role="region" aria-label="Explications" className="min-w-0 flex-1 space-y-4 p-4 lg:overflow-y-auto lg:overscroll-contain lg:p-6">
+          {chips.length > 0 && <div className="flex flex-wrap gap-1">{chips.map((c) => <Chip key={c}>{c}</Chip>)}</div>}
+          {children}
+          {!sheet && <p className="text-slate-600">{pending ? 'Chargement de la fiche…' : 'La fiche de cet exercice n’est pas disponible.'}</p>}
+          {empty && <p className="text-slate-600">Cette fiche n’a pas encore d’explications.</p>}
+          {sheet && (
+            <>
+              {sheet.description && <Section title="Description"><p className="text-slate-700">{sheet.description}</p></Section>}
+              {sheet.steps.length > 0 && <Section title="Étapes"><ItemList items={sheet.steps} ordered /></Section>}
+              {sheet.cues.length > 0 && <Section title="Consignes"><ItemList items={sheet.cues} /></Section>}
+              {sheet.common_mistakes.length > 0 && <Section title="Erreurs fréquentes"><ItemList items={sheet.common_mistakes} /></Section>}
+              {(sheet.primary_muscles.length > 0 || sheet.secondary_muscles.length > 0) && (
+                <Section title="Muscles">
+                  {sheet.primary_muscles.length > 0 && <p className="text-slate-700">Principaux : {muscles(sheet.primary_muscles)}</p>}
+                  {sheet.secondary_muscles.length > 0 && <p className="text-slate-700">Secondaires : {muscles(sheet.secondary_muscles)}</p>}
+                </Section>
+              )}
+              {sheet.equipment.length > 0 && <Section title="Matériel"><p className="text-slate-700">{sheet.equipment.map((q) => labelOf(EQUIPMENT_LABEL, q)).join(', ')}</p></Section>}
+            </>
           )}
         </div>
-
-        {e.description && (
-          <Section title="Description">
-            <p className="text-sm text-slate-700">{e.description}</p>
-          </Section>
-        )}
-
-        {(e.primary_muscles.length > 0 || e.secondary_muscles.length > 0) && (
-          <Section title="Muscles">
-            {e.primary_muscles.length > 0 && (
-              <p className="text-sm text-slate-700">Principaux : {muscles(e.primary_muscles)}</p>
-            )}
-            {e.secondary_muscles.length > 0 && (
-              <p className="text-sm text-slate-700">Secondaires : {muscles(e.secondary_muscles)}</p>
-            )}
-          </Section>
-        )}
-
-        {e.equipment.length > 0 && (
-          <Section title="Matériel">
-            <p className="text-sm text-slate-700">
-              {e.equipment.map((q) => labelOf(EQUIPMENT_LABEL, q)).join(', ')}
-            </p>
-          </Section>
-        )}
-
-        {e.steps.length > 0 && (
-          <Section title="Étapes">
-            <ItemList items={e.steps} ordered />
-          </Section>
-        )}
-        {e.cues.length > 0 && (
-          <Section title="Consignes">
-            <ItemList items={e.cues} />
-          </Section>
-        )}
-        {e.common_mistakes.length > 0 && (
-          <Section title="Erreurs fréquentes">
-            <ItemList items={e.common_mistakes} />
-          </Section>
-        )}
-
-        <Section title="Démonstration">
-          <ul className="space-y-1 text-sm">
-            <li>
-              <a
-                href={`https://www.youtube.com/@ESCAPhysio/search?query=${encodeURIComponent(e.name_fr ?? e.name)}`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-blue-700 underline"
-              >
-                Chercher sur la chaîne ESCAPhysio
-              </a>
-            </li>
-            <li>
-              <a
-                href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${e.name} exercise`)}`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-blue-700 underline"
-              >
-                Chercher sur YouTube
-              </a>
-            </li>
-          </ul>
-        </Section>
-
-        {e.video_url && (
-          <Section title="Vidéo">
-            <a href={e.video_url} target="_blank" rel="noreferrer" className="text-sm text-blue-700 underline">
-              Ouvrir la vidéo
-            </a>
-          </Section>
-        )}
-      </aside>
-    </div>
+      </div>
+    </dialog>
   )
 }

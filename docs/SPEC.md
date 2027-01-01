@@ -102,7 +102,7 @@ via Edge Function (jeton aléatoire, stocké haché, expiration, limité à une 
 
 - **Contenu** : 376 exercices communs (`organization_id` NULL), tous avec `name_fr`, `description`, `steps[]`, `cues[]`, `common_mistakes[]`. Composition : 170 exercices d'origine (rétro-remplis en français), 191 fiches de mobilité par zone du corps (hanche 26, cheville et pied 30, genou 30, bassin et lombaires 30, thoracique 15, cervicales 15, épaule et omoplate 15, coude et poignet 15, corps entier 15) et 15 squats supplémentaires.
 - **Sources** : rédaction originale en français à partir d'exercices usuels et d'anatomie standard. Aucune copie de textes, de vidéos ou de catalogues tiers. Fiabilité estimée à 85 % sur les exercices courants, plus faible sur les variantes rares : toute fiche reste « à relire » jusqu'à validation (voir 4h).
-- **Colonnes de `exercises`** : `name` (anglais, conservé), `name_fr`, `description`, `steps[]`, `cues[]`, `common_mistakes[]`, `body_zones[]`, `technique`, `animation_url`, `media_credit`, `source` (défaut « Coach OS, rédaction originale »), `image_paths[]`.
+- **Colonnes de `exercises`** : `name` (anglais, conservé), `name_fr`, `description`, `steps[]`, `cues[]`, `common_mistakes[]`, `body_zones[]`, `technique`, `animation_url`, `source` (défaut « Coach OS, rédaction originale »).
 - **Vocabulaires contraints** : `level` ∈ beginner / intermediate / advanced ; `body_zones` ⊂ {ankle, foot, knee, hip, pelvis_lumbar, thoracic, cervical, shoulder, scapula, elbow_forearm, wrist_hand, full_body} ; `technique` ∈ {static_stretch, dynamic_stretch, active_mobility, loaded_mobility, pnf, articular_rotation, activation, self_massage}.
 - **Unicité** : index unique sur `lower(name)` par organisation.
 - **Droits** : exercices communs en lecture seule ; écriture réservée aux exercices d'organisation (admin, coach). Personnaliser = dupliquer.
@@ -112,18 +112,13 @@ via Edge Function (jeton aléatoire, stocké haché, expiration, limité à une 
 ## 4h — Page Exercices, fiche, validation
 
 - **Page `/exercices`** : recherche sans accents sur le nom anglais et le nom français ; filtres zone du corps, muscle, matériel, niveau, mouvement, statut de validation. La bibliothèque complète est chargée une fois (cache 5 minutes) et filtrée dans le navigateur.
-- **Fiche détaillée** : panneau latéral (description, étapes, consignes, erreurs fréquentes, images, liens de démonstration). Bouton « i » dans chaque ligne du builder (formulaires de force, course, mobilité, puissance et vue Texte).
+- **Fiche détaillée** : vue agrandie commune à toute l'application, voir 5g (geste, description, étapes, consignes, erreurs fréquentes). Bouton « i » dans chaque ligne du builder (formulaires de force, course, mobilité, puissance et vue Texte).
 - **Statut de validation** : table `exercise_reviews (organization_id, exercise_id, reviewed_by, reviewed_at)`, clé primaire `(organization_id, exercise_id)`. Une ligne = fiche validée par l'organisation ; aucune ligne = « à relire ». Lecture : membres de l'organisation. Écriture : admin et coachs, avec `reviewed_by = auth.uid()`. Pas de mise à jour (retrait puis nouvelle validation). Trigger `trg_review_same_org`. Les assistants consultent sans valider.
-- **Démonstration vidéo** : chaque fiche propose deux liens de recherche (chaîne ESCAPhysio avec le nom français, YouTube avec le nom anglais). Prévu en 4j : table `exercise_media` (photos et liens vidéo propres à l'organisation, calquée sur `exercise_reviews`). Droit à l'image : consentement écrit si un athlète est reconnaissable.
 
-## 4i — Images des exercices (RepDB)
+## 4i — Visuels des exercices
 
-- **Source** : RepDB, version gratuite (650 exercices, WebP 512 px). Licence `LICENSE-DATA.md` v1.0. Attribution « Exercise data by RepDB (repdb.co) » affichée dans la barre latérale.
-- **Conditions confirmées par écrit par RepDB le 20/10/2026** : affichage dans l'application (coach et page athlète) autorisé ; copie des images dans notre propre stockage obligatoire (pas de chargement depuis `exercise-dataset.com`) ; aucune archive publique, navigable ou téléchargeable en masse ; cache hors-ligne par service worker autorisé ; PDF de séance avec images autorisé ; redimensionnement, recadrage et conversion autorisés ; interdits : republier comme jeu de données, dépôt ou API, alimenter un modèle génératif.
-- **Stockage** : bucket Supabase privé `exercise-images` (dossier `repdb/`, 264 fichiers WebP, 5 Mo maximum par fichier, types WebP, JPEG, PNG). Politique de lecture `exercise_images_read` pour les utilisateurs connectés. Adresses signées d'une heure (hook `useExerciseImageUrls`, cache 50 minutes). Aucune image dans le dépôt GitHub public.
-- **Liaison** : colonne `exercises.image_paths`. 148 exercices reliés (99 noms exacts, 18 approximatifs validés, 31 validés à la main), 228 sans image. Les images sont des illustrations générées par IA : contrôle visuel obligatoire, retrait par `update … set image_paths = '{}'` si le geste est faux.
-- **Fichiers de travail** : `~/repdb-work`, hors dépôt. Un nouvel envoi demande une clé secrète temporaire, saisie par `read -rs`, supprimée aussitôt.
-- **Étape 5** : la page athlète à lien à jeton reçoit les adresses signées par l'Edge Function ; le service worker met les images en cache pour la saisie hors-ligne.
+- Le seul visuel est l'animation 3D du projet (`src/exercise-animations`, voir son `GUIDE.md`). Les images tierces, leur bucket, leurs crédits et les liens vidéo ont été retirés le 01/01/2027 (migration `20270101000001`).
+- Un exercice sans animation garde sa fiche, sans image.
 
 ## 4k — Direction artistique et accueil
 
@@ -159,7 +154,7 @@ via Edge Function (jeton aléatoire, stocké haché, expiration, limité à une 
 
 ## 5b — Edge Function `athlete-session`
 
-**Rôle.** Seul point d'accès de l'athlète (sans compte) à sa séance. Deux actions : `get` (snapshot, séries saisies, images en URLs signées) et `save` (séries, RPE de séance, commentaire, terminaison).
+**Rôle.** Seul point d'accès de l'athlète (sans compte) à sa séance. Deux actions : `get` (snapshot, séries saisies, fiches des exercices) et `save` (séries, RPE de séance, commentaire, terminaison).
 
 **Authentification.** Jeton aléatoire de 128 bits dans le lien. Seul le hachage SHA-256 est stocké (`assignments.token_hash`). `verify_jwt = false` (`supabase/config.toml`). La fonction utilise la clé de service lue dans l'environnement, jamais dans le dépôt.
 
@@ -177,7 +172,7 @@ via Edge Function (jeton aléatoire, stocké haché, expiration, limité à une 
 ## 5c — Écran athlète
 
 - Route `/s/:token` (HashRouter), hors authentification. Appels à la Edge Function `athlete-session` (`get`, `save`).
-- Affichage : séance en liste (blocs, exercices, prescription en texte), images signées, statut.
+- Affichage : séance en liste (blocs, exercices, prescription en texte), gestes animés, statut.
 - Saisie série par série, pré-remplie avec la prescription (fourchette de répétitions : minimum). Charge en % : calculée depuis la référence datée, étiquetée « estimé » si la référence n'est pas un test direct. Le RPE n'est jamais pré-rempli.
 - Champs par mode : force (rép., charge, RPE) ; puissance (rép. ou contacts, charge, RPE) ; course (distance ou durée, RPE) ; conditioning (quantité selon son type, charge si prescrite, RPE) ; mobilité (durée ou rép.) ; récupération et libre (durée, RPE). Calories stockées dans `note` (« N cal »).
 - « Valider » enregistre une série (`performedAt` = heure du clic, conservé à la mise à jour). « Mettre à jour » corrige une série validée. « + série » ajoute une ligne.
@@ -193,16 +188,24 @@ via Edge Function (jeton aléatoire, stocké haché, expiration, limité à une 
 - Bandeau d'état : hors ligne, envoi impossible, envoi en cours, N à envoyer, lien clos (données conservées sur l'appareil), séries refusées.
 - Série refusée par le serveur (400) : conservée localement, état « Refusée », à corriger et valider à nouveau.
 - Testé (navigateur de bureau, blocage de l'URL de la fonction) : validation hors ligne, persistance après rechargement, dernière valeur gagnante, fin de séance hors ligne, reprise automatique, lien révoqué avec file en attente.
-- Non testé ou limites : rechargement sans aucun réseau (5d-2) ; état « Refusée » ; effacement possible du stockage par Safari après environ 7 jours sans visite (non vérifié) ; images masquées hors ligne ; lien inactif à l'ouverture alors qu'une file existe (aucun message sur les données locales) ; comportement sur téléphone avec le site publié (à refaire après déploiement).
+- Non testé ou limites : rechargement sans aucun réseau (5d-2) ; état « Refusée » ; effacement possible du stockage par Safari après environ 7 jours sans visite (non vérifié) ; lien inactif à l'ouverture alors qu'une file existe (aucun message sur les données locales) ; comportement sur téléphone avec le site publié (à refaire après déploiement).
 
-## 5f — Animations dans la séance envoyée
+## 5f — Programme guidé (page du client)
 
-- **Où** : page du lien (`/s/:token`) et aperçu du coach. Les deux utilisent `src/components/SessionBlocks.tsx` ; l'aperçu passe `token: null` (champs visibles, inactifs, aucune écriture).
-- **Association** : nom anglais figé dans le snapshot (`lines[].name`) vers `src/exercise-animations/exercises/<identifiant>.ts`. Aucune donnée ajoutée : ni migration, ni changement de `athlete-session`, et les liens antérieurs sont couverts. Renommer un exercice dans la base demande de garder un fichier à l'ancien nom tant que d'anciens liens sont actifs.
-- **Remplacement** (`src/components/ExerciseMedia.tsx`), dans l'ordre : animation 3D, trois images fixes, illustration RepDB, visuel neutre. Même format 4:5 dans tous les cas. Récupération et ligne libre : aucun visuel, faute d'exercice.
-- **Aperçu coach** : bouton « Aperçu client » à côté de « Assigner », ouvert d'office après l'envoi, et sous le lien obtenu par « Renvoyer ». Si la séance change après l'envoi, un message rappelle que le lien garde la version envoyée.
-- **Chargement** : 3D et images demandées à l'approche de l'écran ; `prefers-reduced-motion` : image fixe, lecture à la demande.
-- **Tests** : `npm test` (le parcours dans le navigateur demande Playwright, sinon il est ignoré).
+- **Où** : page du lien (`/s/:token`) et aperçu du coach (`SessionPreview`, saisie inactive). Un seul composant : `src/session/guide/ProgrammeGuide.tsx`. `model.ts` lit le snapshot, sans donnée ajoutée : les liens antérieurs sont couverts.
+- **Programme** : toute la séance, avec la règle de chaque bloc (durée, tours, repos). **Guide** : une étape par exercice ; superset, circuit, EMOM, AMRAP et For Time forment une seule étape, validée tour par tour. Écran large (896 px et plus) : côte à côte.
+- **Repos** : décompte calculé sur l'heure de fin. Il continue quand le client regarde le programme ou une fiche.
+- **Retour du téléphone** : le guide est une entrée d'historique ; « retour » ramène au programme.
+- **Saisie** : file locale de 5d-1 inchangée. Une série refusée par le serveur redevient à valider, avec ses valeurs.
+- **Aperçu coach** : bouton « Aperçu client » à côté de « Assigner », ouvert d'office après l'envoi, et sous le lien obtenu par « Renvoyer ».
+- **Association du geste** : nom anglais figé dans le snapshot (`lines[].name`) vers `src/exercise-animations/exercises/<identifiant>.ts`. Renommer un exercice demande de garder un fichier à l'ancien nom tant que d'anciens liens sont actifs.
+
+## 5g — Geste agrandi et fiche
+
+- **Un seul composant** : `src/components/ExerciseSheet.tsx` (bibliothèque, bouton « i » du builder, aperçu, page du client). `ExerciseMedia` rend le geste cliquable. Fermeture : bouton, clic à l'extérieur, Échap.
+- **Textes lus en direct** dans `exercises`, jamais copiés dans le snapshot : une fiche modifiée l'est partout, liens déjà envoyés compris. Le client, sans compte, les reçoit de `athlete-session` (`sheets`, limité à la bibliothèque commune et à l'organisation du lien).
+- L'état de validation des fiches n'est pas transmis au client.
+- **Tests** : `npm test` (les parcours dans le navigateur demandent Playwright, sinon ils sont ignorés).
 
 ## 6 — Charge, e1RM, rapport (décisions du 27-29/12/2026)
 
