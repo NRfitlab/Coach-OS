@@ -26,6 +26,7 @@ const BY_QUALITY: Record<string, readonly BlockKind[]> = {
   power: ['warmup', 'straight', 'superset', 'circuit', 'emom', 'cooldown'],
   running: ['warmup', 'drills', 'continuous', 'interval', 'cooldown'],
   conditioning: ['warmup', 'amrap', 'emom', 'fortime', 'circuit', 'interval', 'cooldown'],
+  hyrox: ['warmup', 'fortime', 'circuit', 'interval', 'emom', 'amrap', 'straight', 'continuous', 'cooldown'],
   mobility: ['circuit', 'straight', 'cooldown'],
   recovery: ['circuit', 'continuous', 'cooldown'],
   other: BLOCK_KINDS,

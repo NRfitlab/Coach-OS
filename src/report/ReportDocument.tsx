@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { QUALITY_LABEL, type Quality } from '../domain/workout'
-import { diffDays, parseISO } from '../lib/week'
-import { LANDMARK, kgUnit, num, signed, type Movement, type ReportModel } from './model'
+import { addDays, diffDays, parseISO } from '../lib/week'
+import { GROUP_LABEL, LANDMARK, kgUnit, median, num, signed, type Group, type Movement, type ReportModel } from './model'
 import type { Poses } from './poses'
 
 /**
@@ -12,7 +12,8 @@ import type { Poses } from './poses'
 const dayMonth = (iso: string): string => { const d = parseISO(iso); return `${d.getDate()}/${d.getMonth() + 1}` }
 const dots = (iso: string, year: boolean): string => iso.split('-').reverse().slice(0, year ? 3 : 2).join('.')
 const many = (n: number, word: string): string => `${n}\u00a0${word}${n > 1 ? 's' : ''}`
-const quality = (q: string | null): string => (q && q in QUALITY_LABEL ? QUALITY_LABEL[q as Quality] : 'Autre').toLowerCase()
+const typeOf = (q: string | null): string => (q && q in QUALITY_LABEL ? QUALITY_LABEL[q as Quality] : 'Autre')
+const quality = (q: string | null): string => typeOf(q).toLowerCase()
 
 const H2 = 'font-display text-2xl font-extrabold uppercase leading-none'
 const CARD = 'rounded-lg border bg-white p-5 @4xl:p-8'
@@ -44,8 +45,10 @@ function Pose({ src }: { src: string | undefined }) {
   )
 }
 
-const CHART = 88
-function MovementCard({ m, from, to, pose }: { m: Movement; from: string; to: string; pose: string | undefined }) {
+/** Peu de mouvements : deux grandes cartes par ligne ; au-delà, trois. */
+const FEW = 8
+function MovementCard({ m, from, to, pose, large }: { m: Movement; from: string; to: string; pose: string | undefined; large: boolean }) {
+  const CHART = large ? 220 : 130
   const span = Math.max(diffDays(from, to), 1)
   const values = m.points.map((p) => p.kg)
   // Échelle d'au moins 5 % de la valeur : une variation infime ne dessine pas une pente raide.
@@ -64,19 +67,19 @@ function MovementCard({ m, from, to, pose }: { m: Movement; from: string; to: st
   const falling = Math.round(m.gain) < 0
   const ink = falling ? 'stroke-orange-800' : 'stroke-accent-ink'
   const fill = falling ? 'fill-orange-800' : 'fill-accent-ink'
-  const label = (below: boolean, y: number): number => (below ? y + 5 : y - 20)
+  const label = (below: boolean, y: number): number => (below ? y + 6 : y - 22)
   return (
     <li data-keep className="flex flex-col rounded border bg-slate-50 p-4">
       <div className="flex items-center gap-3">
         <Pose src={pose} />
         <div className="min-w-0">
-          <h3 className="text-[15px] font-semibold leading-tight">{m.label}</h3>
-          <p className={`font-display text-2xl font-extrabold leading-none ${falling ? 'text-orange-800' : 'text-accent-ink'}`}>{signed(m.gain)}</p>
+          <h4 className={`font-semibold leading-tight ${large ? 'text-lg' : 'text-base'}`}>{m.label}</h4>
+          <p className={`font-display font-extrabold leading-none ${large ? 'text-3xl' : 'text-2xl'} ${falling ? 'text-orange-800' : 'text-accent-ink'}`}>{signed(m.gain)}</p>
         </div>
       </div>
-      <p className="mt-2 text-xs text-slate-500">{num(a.kg)} → {num(b.kg)} {kgUnit(m.perHand)} · {many(pts.length, 'séance')}</p>
+      <p className="mt-2 text-sm text-slate-500">{num(a.kg)} → {num(b.kg)} {kgUnit(m.perHand)} · {many(pts.length, 'séance')}</p>
       <div className="mt-auto pt-2">
-        <div className="relative border-b text-xs leading-none" style={{ height: CHART }}>
+        <div className="relative border-b text-sm leading-none" style={{ height: CHART }}>
           <svg width="100%" height={CHART} className="absolute inset-0 overflow-visible" aria-hidden="true">
             {pts.slice(1).map((p, i) => (
               <line key={p.assignmentId} x1={`${pts[i].x}%`} y1={pts[i].y} x2={`${p.x}%`} y2={p.y} strokeWidth="2" className={ink} />
@@ -106,11 +109,11 @@ function Volume({ m }: { m: ReportModel }) {
           <ol className="flex gap-1.5">
             {weeks.map((w, i) => (
               <li key={w.monday} className="min-w-0 flex-1 text-center text-xs">
-                <span className={`block whitespace-nowrap font-semibold leading-5 ${weeks.length > 14 ? 'text-[10px]' : ''}`}>{num(w.tonnes)}</span>
-                <span className="flex h-44 items-end" aria-hidden="true">
+                <span className={`block whitespace-nowrap font-semibold leading-5 ${weeks.length > 14 ? 'text-[10px]' : ''}`}>{num(w.tonnes, weeks.length > 14 ? 0 : 1)}</span>
+                <span className="flex h-80 items-end" aria-hidden="true">
                   <span className={`block w-full rounded-t ${w.tonnes === max ? 'bg-accent' : 'bg-accent/45'}`} style={{ height: `${Math.max((w.tonnes / max) * 100, 0.6)}%` }} />
                 </span>
-                <span className="mt-2 block whitespace-nowrap text-slate-500">{i % every === 0 ? dayMonth(w.monday) : '\u00a0'}</span>
+                <span className="mt-2 block whitespace-nowrap text-slate-500">{i % every === 0 ? <span className={i % (every * 2) === 0 ? '' : 'hidden @4xl:inline'}>{dayMonth(w.monday)}</span> : null}{'\u00a0'}</span>
               </li>
             ))}
           </ol>
@@ -131,9 +134,9 @@ function Zones({ m }: { m: ReportModel }) {
       <h2 className={H2}>Répartition par zone</h2>
       <div className="mt-6">
         {top === 0 ? <Empty>Aucune série de force ou de puissance sur la période.</Empty> : (
-          <ul className="space-y-3 text-sm leading-none">
+          <ul className="space-y-6 text-[15px] leading-none">
             {m.zones.map((z) => (
-              <li key={z.label} className="grid grid-cols-[8.5rem_1fr_2.5rem] items-center gap-3">
+              <li key={z.label} className="grid grid-cols-[9.5rem_1fr_2.5rem] items-center gap-3">
                 <span>{z.label}</span>
                 <span className="relative block h-3 bg-slate-200" aria-hidden="true">
                   {z.sets > 0 && <span className={`absolute inset-y-0 left-0 rounded-r ${z.sets >= LANDMARK ? 'bg-accent' : 'bg-accent/45'}`} style={{ width: `${(z.sets / max) * 100}%` }} />}
@@ -147,6 +150,38 @@ function Zones({ m }: { m: ReportModel }) {
       </div>
       <p className="mt-4 text-xs text-slate-500">
         Séries par semaine en moyenne (muscle principal 1, secondaire 0,5 ; force et puissance). Trait vertical = {LANDMARK} séries, repère courant pour faire progresser un muscle.
+      </p>
+    </section>
+  )
+}
+
+function Calendar({ m }: { m: ReportModel }) {
+  const weeks = m.volume.weeks
+  const done = new Map(m.calendar.map((d) => [d.day, d.qualities]))
+  const every = Math.ceil(weeks.length / 12)
+  return (
+    <section data-keep className={CARD}>
+      <h2 className={H2}>Calendrier des séances effectuées</h2>
+      <div className="mt-6 grid gap-1 text-center text-xs text-slate-500 @4xl:gap-1.5" style={{ gridTemplateColumns: `2rem repeat(${weeks.length}, minmax(0, 1fr))` }}>
+        <span />
+        {weeks.map((w, i) => <span key={w.monday} className="whitespace-nowrap"><span className={i % (every * 2) === 0 ? '' : 'hidden @4xl:inline'}>{i % every === 0 ? dayMonth(w.monday) : ''}</span></span>)}
+        {['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].flatMap((name, i) => [
+          <span key={name} className="self-center text-left">{name}</span>,
+          ...weeks.map((w) => {
+            const day = addDays(w.monday, i)
+            const list = done.get(day)
+            if (day < m.from || day > m.to) return <span key={day} />
+            const title = list ? (list.length > 1 ? many(list.length, 'séance') : typeOf(list[0])) : ''
+            return (
+              <span key={day} role={list ? 'img' : undefined} aria-label={list ? `${dayMonth(day)} : ${title}` : undefined} className={`grid h-9 place-items-center overflow-hidden rounded ${list ? 'bg-accent font-semibold text-accent-fg' : 'bg-slate-200'}`}>
+                {list && weeks.length <= 12 ? <span className="hidden text-[11px] leading-none @4xl:block">{title}</span> : null}
+              </span>
+            )
+          }),
+        ])}
+      </div>
+      <p className="mt-4 text-xs text-slate-500">
+        Une case = un jour, une colonne = une semaine. {m.calendar.length === 0 ? 'Aucune séance sur la période.' : `${many(m.calendar.length, 'jour')} d’entraînement.`}
       </p>
     </section>
   )
@@ -172,6 +207,10 @@ function Analysis({ title, items, dot, empty }: { title: string; items: string[]
 
 export function ReportDocument({ model: m, poses }: { model: ReportModel; poses: Poses }) {
   const h = m.highlight
+  const groups = ([['upper'], ['lower'], [null]] as [Group | null][])
+    .map(([group]) => ({ group, list: m.movements.filter((x) => x.group === group) })).filter((g) => g.list.length > 0)
+  const large = m.movements.length <= FEW
+  const next = [m.nextBlock.theme, m.nextBlock.period].map((s) => s.trim()).filter(Boolean).join(' · ')
   const noCurve = [
     m.single.length > 0 && `Une seule séance, pas encore de courbe : ${m.single.join(', ')}.`,
     m.unloaded.length > 0 && `Sans charge saisie : ${m.unloaded.join(', ')}.`,
@@ -213,13 +252,19 @@ export function ReportDocument({ model: m, poses }: { model: ReportModel; poses:
             <p className="text-sm text-slate-500">Max estimé (kg) à chaque séance · trié par gain</p>
           </div>
           {m.movements.length === 0 ? <div data-keep><Empty>Aucun mouvement avec au moins deux séances chargées : la progression s’affichera ici dès la deuxième.</Empty></div> : (
-            <ul className="grid grid-cols-1 gap-3.5 @md:grid-cols-2 @3xl:grid-cols-3 @4xl:grid-cols-4">
-              {m.movements.map((x) => <MovementCard key={x.exerciseId} m={x} from={m.from} to={m.to} pose={x.name ? poses.get(x.name) : undefined} />)}
-              <li data-keep className="flex flex-col justify-center rounded border border-dashed p-4">
-                <h3 className="text-sm font-semibold">Comment lire</h3>
-                <p className="mt-2 text-xs leading-relaxed text-slate-500">Chaque point = une séance. Valeur de gauche : départ ; de droite : dernière séance. L’échelle s’adapte à chaque mouvement.</p>
-              </li>
-            </ul>
+            <div className="space-y-7">
+              {groups.map(({ group, list }) => (
+                <div key={group ?? 'none'}>
+                  <div data-keep="next" className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 pb-3">
+                    <h3 className="font-display text-xl font-extrabold uppercase leading-none text-accent-ink">{group ? GROUP_LABEL[group] : 'À classer'}</h3>
+                    <p className="text-sm text-slate-500">{many(list.length, 'mouvement')} · gain médian {signed(median(list.map((x) => x.gain))!)}</p>
+                  </div>
+                  <ul className={`grid grid-cols-1 gap-4 @2xl:grid-cols-2 ${large ? '' : '@4xl:grid-cols-3'}`}>
+                    {list.map((x) => <MovementCard key={x.exerciseId} large={large} m={x} from={m.from} to={m.to} pose={x.name ? poses.get(x.name) : undefined} />)}
+                  </ul>
+                </div>
+              ))}
+            </div>
           )}
           {noCurve.length > 0 && <div data-keep className="space-y-1 pt-5 text-xs text-slate-500">{noCurve.map((t) => <p key={t}>{t}</p>)}</div>}
         </section>
@@ -230,9 +275,11 @@ export function ReportDocument({ model: m, poses }: { model: ReportModel; poses:
           <Analysis title="À travailler" items={m.toImprove} dot="bg-orange-800" empty="Rien à signaler sur cette période." />
         </div>
 
+        <Calendar m={m} />
+
         <section data-keep className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-accent px-8 py-7 text-accent-fg">
           <h2 className={H2}>Prochain bloc</h2>
-          <p>À définir avec votre coach</p>
+          <p>{next || 'À définir avec votre coach'}</p>
         </section>
 
         <footer data-keep className="mt-auto text-[11px] leading-normal text-slate-500">{m.footnotes.join(' ')}</footer>

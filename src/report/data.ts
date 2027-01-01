@@ -1,10 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { useAuth } from '../auth/context'
 import type { Athlete } from '../domain/athlete'
 import { supabase } from '../lib/supabase'
 import { addDays, parseISO, toISO } from '../lib/week'
-import { buildReport, type MovementRow, type ReportModel, type SessionRow } from './model'
+import { buildReport, type MovementRow, type NextBlock, type ReportModel, type SessionRow } from './model'
 
 const MovementSchema = z.object({
   exercise_id: z.string(),
@@ -57,13 +57,37 @@ async function readAll<T extends z.ZodObject>(view: string, schema: T, order: st
   }
 }
 
+const BlockSchema = z.object({ next_block_theme: z.string().nullable(), next_block_period: z.string().nullable() })
+
+async function readNextBlock(athleteId: string): Promise<NextBlock> {
+  const { data, error } = await supabase.from('athletes').select('next_block_theme, next_block_period').eq('id', athleteId).single()
+  if (error) throw error
+  const b = BlockSchema.parse(data)
+  return { theme: b.next_block_theme ?? '', period: b.next_block_period ?? '' }
+}
+
+export function useSaveNextBlock() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ athleteId, block }: { athleteId: string; block: NextBlock }) => {
+      const { data, error } = await supabase.from('athletes')
+        .update({ next_block_theme: block.theme.trim() || null, next_block_period: block.period.trim() || null })
+        .eq('id', athleteId).select('id')
+      if (error) throw error
+      if (data.length === 0) throw new Error('modification refusée ou athlète introuvable.')
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['report'] }),
+  })
+}
+
 export async function fetchReport(athlete: Pick<Athlete, 'id' | 'full_name'>, from: string, to: string): Promise<ReportModel> {
-  const [rows, sessions] = await Promise.all([
+  const [rows, sessions, nextBlock] = await Promise.all([
     readAll('exercise_session_metrics', MovementSchema, ['performed_at', 'assignment_id', 'exercise_id'], athlete.id, from, to),
     readAll('athlete_session_log', SessionSchema, ['performed_at', 'assignment_id'], athlete.id, from, to),
+    readNextBlock(athlete.id),
   ])
   return buildReport({
-    athlete: athlete.full_name, from, to,
+    athlete: athlete.full_name, from, to, nextBlock,
     rows: rows.map((r): MovementRow => ({
       exerciseId: r.exercise_id,
       name: r.exercise_name,

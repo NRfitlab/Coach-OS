@@ -10,9 +10,10 @@ import mono from './fonts/jetbrains-mono-400.ttf?url'
 import { parseFont, type Font } from './font'
 import { PdfDoc, type PdfPage, type Rgba } from './writer'
 
-/** Format du rapport d'exemple : 900 × 2512,5 pt. */
+/** Largeur du rapport d'exemple : 900 pt. La hauteur suit le contenu, sur une seule page. */
 const WIDTH = 1200
-const HEIGHT = 3350
+/** Un PDF ne dépasse pas 14 400 pt de haut : au-delà (centaines de mouvements), le rapport continue sur une autre page. */
+const HEIGHT = 19000
 const MARGIN = 64
 
 type Fonts = { display: Font; regular: Font; bold: Font; mono: Font }
@@ -56,8 +57,10 @@ function paginate(root: HTMLElement): number {
     let end = i + 1
     while (end < units.length && Math.abs(box(units[end]).top - top) < 2) end++
     const row = units.slice(i, end)
-    const last = row[0].dataset.keep === 'next' && units[end] ? units[end] : null
-    const bottom = Math.max(...row.map((e) => box(e).bottom), last ? box(last).bottom : 0)
+    // Un titre reste avec ce qui le suit, même à travers plusieurs titres.
+    let follow = end
+    while (units[follow - 1].dataset.keep === 'next' && units[follow]) follow++
+    const bottom = Math.max(...units.slice(i, follow).map((e) => box(e).bottom))
     const page = Math.floor(top / HEIGHT)
     if (bottom > (page + 1) * HEIGHT - MARGIN && top > page * HEIGHT + MARGIN + 40) {
       const frame = row[0].closest<HTMLElement>('[data-frame]')
@@ -72,7 +75,7 @@ function paginate(root: HTMLElement): number {
     i = end
   }
   const pages = Math.max(1, Math.ceil(root.scrollHeight / HEIGHT))
-  root.style.minHeight = `${pages * HEIGHT}px`
+  if (pages > 1) root.style.minHeight = `${pages * HEIGHT}px`
   return pages
 }
 
@@ -202,9 +205,10 @@ export async function renderPdf(model: ReportModel): Promise<Uint8Array> {
     const count = paginate(root)
     const background = rgba(getComputedStyle(root.parentElement!).backgroundColor)
     const doc = new PdfDoc({ title: `Rapport de performance - ${model.athlete} - ${model.from} au ${model.to}`, author: 'Coach OS' })
+    const height = count > 1 ? HEIGHT : Math.ceil(root.getBoundingClientRect().height)
     const pages = Array.from({ length: count }, () => {
-      const p = doc.addPage(WIDTH, HEIGHT)
-      p.rect(0, 0, WIDTH, HEIGHT, { fill: background })
+      const p = doc.addPage(WIDTH, height)
+      p.rect(0, 0, WIDTH, height, { fill: background })
       return p
     })
     draw(root, pages, doc, f)

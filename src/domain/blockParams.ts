@@ -42,10 +42,10 @@ export function paramLabel(kind: BlockKind, k: ParamKey): string {
   return LABEL[k]
 }
 
-/** Paramètres affichés : AMRAP, EMOM, For Time ; Circuit et Intervalles seulement en séance de conditioning. */
+/** Paramètres affichés : AMRAP, EMOM, For Time ; Circuit et Intervalles seulement en séance de conditioning ou Hyrox. */
 export const hasBlockParams = (kind: BlockKind, quality: string | null): boolean =>
   kind === 'amrap' || kind === 'emom' || kind === 'fortime' ||
-  ((kind === 'circuit' || kind === 'interval') && quality === 'conditioning')
+  ((kind === 'circuit' || kind === 'interval') && (quality === 'conditioning' || quality === 'hyrox'))
 
 const asObject = (raw: unknown): Record<string, unknown> =>
   raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}

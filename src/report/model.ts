@@ -41,6 +41,7 @@ export type Movement = {
   exerciseId: string
   name: string | null
   label: string
+  /** `null` : ni famille de mouvement ni muscle renseigné. */
   group: Group | null
   perHand: boolean
   points: Point[]
@@ -48,12 +49,16 @@ export type Movement = {
   gain: number
 }
 export type Group = 'upper' | 'lower'
+/** Chaînes vides : non renseigné. */
+export type NextBlock = { theme: string; period: string }
 export type ReportModel = {
   athlete: string
   from: string
   to: string
   weeks: number
   sessions: { total: number; byQuality: { quality: string | null; count: number }[] }
+  /** Jours avec au moins une séance, et le type de chacune. */
+  calendar: { day: string; qualities: (string | null)[] }[]
   medianGain: number | null
   /** Mouvement au plus fort gain : max estimé le plus haut, et valeur de départ. */
   highlight: { label: string; peakKg: number; startKg: number; perHand: boolean } | null
@@ -65,6 +70,7 @@ export type ReportModel = {
   bodyweight: { label: string; first: number; last: number; sessions: number }[]
   volume: { weeks: { monday: string; tonnes: number; sessions: number }[]; meanTonnes: number | null; notes: string[] }
   zones: { label: string; sets: number }[]
+  nextBlock: NextBlock
   strengths: string[]
   toImprove: string[]
   footnotes: string[]
@@ -100,7 +106,18 @@ const GROUP_OF: Record<string, Group> = {
   arm_isolation: 'upper', shoulder_accessory: 'upper',
   squat: 'lower', lunge: 'lower', hinge: 'lower', calf_ankle: 'lower',
 }
-const GROUP_LABEL: Record<Group, string> = { upper: 'Haut du corps', lower: 'Bas du corps' }
+/** Familles mixtes (haltérophilie, sauts, portés, gainage…) : le côté où se trouvent la majorité des muscles principaux. */
+const LOWER_MUSCLES = ['quadriceps', 'hamstrings', 'glutes', 'calves', 'adductors', 'abductors', 'hip_flexors', 'hip_rotators']
+export function groupOf(movement: string | null, primary: string[]): Group | null {
+  const known = movement ? GROUP_OF[movement] : undefined
+  if (known) return known
+  const named = primary.filter((m) => m !== 'full_body')
+  const low = named.filter((m) => LOWER_MUSCLES.includes(m)).length
+  if (named.length > 0 && low * 2 !== named.length) return low * 2 > named.length ? 'lower' : 'upper'
+  if (movement === 'core' || movement === 'carry') return 'upper'
+  return movement ? 'lower' : named.length > 0 ? 'upper' : null
+}
+export const GROUP_LABEL: Record<Group, string> = { upper: 'Haut du corps', lower: 'Bas du corps' }
 
 const NB = '\u00a0'
 export const num = (n: number, digits = 1): string =>
@@ -148,7 +165,7 @@ function movementOf(rows: MovementRow[]): { movement: Movement | null; otherBasi
     otherBasis,
     movement: {
       exerciseId: last.exerciseId, name: last.name, label: last.label,
-      group: (last.movement && GROUP_OF[last.movement]) || null, perHand: basis === 'per_hand', points,
+      group: groupOf(last.movement, last.primary), perHand: basis === 'per_hand', points,
       gain: (points[points.length - 1].kg / points[0].kg - 1) * 100,
     },
   }
@@ -164,7 +181,7 @@ function zonesOf(rows: MovementRow[], weeks: number): { label: string; sets: num
   ].sort((a, b) => b.sets - a.sets)
 }
 
-export function buildReport(input: { athlete: string; from: string; to: string; sessions: SessionRow[]; rows: MovementRow[] }): ReportModel {
+export function buildReport(input: { athlete: string; from: string; to: string; sessions: SessionRow[]; rows: MovementRow[]; nextBlock?: NextBlock }): ReportModel {
   const { athlete, from, to } = input
   const inside = (r: { day: string }): boolean => r.day >= from && r.day <= to
   const sessions = input.sessions.filter(inside)
@@ -224,12 +241,16 @@ export function buildReport(input: { athlete: string; from: string; to: string; 
 
   const weeks = Math.max(1, Math.round((diffDays(from, to) + 1) / 7))
   const zones = zonesOf(rows, volumeWeeks.length)
+  const calendar = new Map<string, (string | null)[]>()
+  for (const s of [...sessions].sort((a, b) => a.day.localeCompare(b.day))) calendar.set(s.day, [...(calendar.get(s.day) ?? []), s.quality])
+
   const model: ReportModel = {
     athlete, from, to, weeks,
     sessions: {
       total: sessions.length,
       byQuality: [...qualities].map(([quality, count]) => ({ quality, count })).sort((a, b) => b.count - a.count),
     },
+    calendar: [...calendar].map(([day, qualities]) => ({ day, qualities })),
     medianGain: median(movements.map((m) => m.gain)),
     highlight: movements[0] ? {
       label: movements[0].label, perHand: movements[0].perHand,
@@ -238,7 +259,7 @@ export function buildReport(input: { athlete: string; from: string; to: string; 
     movements, single, unloaded, bodyweight,
     volume: { weeks: volumeWeeks, meanTonnes: total > 0 ? total / volumeWeeks.length : null, notes },
     zones: zones.map(({ label, sets }) => ({ label, sets })),
-    strengths: [], toImprove: [], footnotes: [],
+    nextBlock: input.nextBlock ?? { theme: '', period: '' }, strengths: [], toImprove: [], footnotes: [],
   }
   analyse(model, zones, sessions, missing)
   model.footnotes = footnotes(movements, otherBasis)
@@ -311,6 +332,10 @@ function footnotes(movements: Movement[], otherBasis: string[]): string[] {
   if (otherBasis.length > 0) out.push(`${enumerate(otherBasis)}${NB}: seules les séances saisies de la même façon (au total ou par haltère) sont comparées.`)
   return out
 }
+
+/** Texte d'un champ → phrases : une par ligne, sans ligne vide ni puce recopiée. */
+export const toItems = (text: string): string[] =>
+  text.split('\n').map((l) => l.replace(/^\s*[•●\-–*]\s+/, '').trim()).filter(Boolean)
 
 const safe = (s: string): string => s.normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim()
 export const reportFileName = (athlete: string, from: string, to: string): string => `Rapport - ${safe(athlete)} - ${from} au ${to}.pdf`
