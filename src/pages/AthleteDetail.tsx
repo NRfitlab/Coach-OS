@@ -72,6 +72,9 @@ export default function AthleteDetail() {
       <Link to={`/athletes/${athlete.id}/volume`} className="ml-2 inline-block rounded border bg-white px-3 py-1 text-sm">
         Volume
       </Link>
+      <Link to={`/athletes/${athlete.id}/rapport`} className="ml-2 inline-block rounded border bg-white px-3 py-1 text-sm">
+        Rapport
+      </Link>
       <div className="flex gap-4 border-b text-sm">
         {TABS.filter((t) => !t.managerOnly || canManage).map((t) => (
           <button key={t.key} onClick={() => setTab(t.key)}

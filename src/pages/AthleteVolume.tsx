@@ -56,7 +56,7 @@ function Volume({ rows, mondays, athleteId }: { rows: VolumeRow[]; mondays: stri
               ))}
             </ul>
             <p className="text-xs text-slate-500">
-              Pointillés : {SETS_LANDMARK} séries, repère courant dans la littérature sur l’hypertrophie. Ni cible ni seuil : à interpréter selon l’objectif.
+              Pointillés : {SETS_LANDMARK} séries, repère courant dans la littérature sur l’hypertrophie, établi sur des séries de musculation. Ni cible ni seuil ; les séries de puissance et de sauts comptées ici ne lui sont pas équivalentes.
             </p>
           </div>
           <div className="overflow-x-auto rounded-lg border bg-white p-3">
@@ -79,7 +79,7 @@ function Volume({ rows, mondays, athleteId }: { rows: VolumeRow[]; mondays: stri
             </table>
           </div>
           <p className="text-xs text-slate-500">
-            Muscle principal : 1 par série ; muscle secondaire : 0,5. Séries de force seulement : échauffement, puissance, sauts et conditioning exclus.
+            Muscle principal : 1 par série ; muscle secondaire : 0,5. Force, puissance et sauts ; échauffement et conditioning exclus.
           </p>
         </section>
       )}

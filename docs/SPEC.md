@@ -254,8 +254,19 @@ Migration `20261229000001_6b1_load_basis` (colonne, contrainte, 21 exercices com
 
 ### 6e — Volume par muscle et tonnage hebdomadaire
 - Page `/athletes/:id/volume` : 4, 8 ou 12 semaines (du lundi, heure locale), semaine en cours signalée.
-- Séries par muscle : principal 1, secondaire 0,5. Mode force seulement, hors échauffement ; puissance, sauts et séries à 0 répétition exclus (le repère de 10 séries vient de la littérature sur l'hypertrophie).
+- Séries par muscle : principal 1, secondaire 0,5. Force, puissance et sauts, hors échauffement (décision du 01/01/2027, migration `20270102000006`) ; conditioning et séries à 0 répétition exclus. Le repère de 10 séries vient de la littérature sur l'hypertrophie : l'écran précise que les séries de puissance ne lui sont pas équivalentes.
 - Repère de 10 séries affiché en pointillés, sans couleur ni label de jugement.
 - Tonnage par exercice et par semaine, sans total entre exercices ; astérisque si une série n'a pas de charge.
 - Au-delà de 1000 lignes (limite de l'API), message d'erreur plutôt qu'un volume tronqué.
-- Colonnes `volume_sets`, `primary_muscles`, `secondary_muscles` de `exercise_session_metrics` (migration `20270102000005`). Contrôle : `supabase/checks/6e_volume.sql` (6 lignes « OK »).
+- Colonnes `volume_sets`, `primary_muscles`, `secondary_muscles` de `exercise_session_metrics` (migration `20270102000005`). Contrôle : `supabase/checks/6f_volume_puissance.sql` (6 lignes « OK »), qui remplace `6e_volume.sql`.
+
+### 6f — Rapport de performance
+- Modèle : le rapport client fourni par l'utilisateur (sections, ordre, format 900 × 2512,5 pt), avec la direction artistique du site. Il remplace, pour ce document seulement, D6 : gain médian entre mouvements et tonnage total par semaine y figurent à sa demande.
+- `/athletes/:id/rapport` (fiche et liste des athlètes) ; période libre jusqu'à 26 semaines. Liste des athlètes : « Rapports de tous les athlètes », un PDF par athlète actif dans un ZIP.
+- `src/report/model.ts` : tous les calculs et textes, sans accès réseau, testés. `ReportDocument.tsx` : une seule mise en page, à l'écran et en PDF. `pdf/` : lit cette mise en page et l'écrit en PDF vectoriel (polices intégrées, texte sélectionnable), sans dépendance.
+- Mouvement affiché : au moins deux séances avec max estimé. Séries de 10 répétitions ou moins si deux séances en ont ; sinon toutes, en point creux. Les autres mouvements sont cités sous la grille.
+- Zone : une série compte une fois, 1 si un de ses muscles est principal, 0,5 s'il est secondaire ; moyenne sur les semaines touchées par la période.
+- Textes d'analyse : règles sur les chiffres seulement. Aucune donnée de la section Sensible n'est lue ni écrite dans le rapport.
+- « Prochain bloc » : non renseigné, aucune donnée de mésocycle.
+- Toujours sombre (`data-theme="dark"` sur le rapport). Polices du PDF : sous-ensembles d'Inter, Barlow Condensed et JetBrains Mono (licence OFL), générés depuis les paquets @fontsource.
+- Migration `20270102000007`. Contrôle : `supabase/checks/rapport.sql` (6 lignes « OK »).

@@ -50,7 +50,8 @@
 }
 
 /* Palette sombre (par défaut) : white devient la couleur des surfaces. */
-html[data-theme="dark"] {
+html[data-theme="dark"],
+[data-theme="dark"] {
   color-scheme: dark;
 
   --color-white: #16171a;
