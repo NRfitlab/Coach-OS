@@ -30,6 +30,7 @@ function CopyWeekPanel({
   const [targetId, setTargetId] = useState(athlete.id)
   const [dest, setDest] = useState(addDays(monday, 7))
   const [err, setErr] = useState<string | null>(null)
+  const [done, setDone] = useState<{ copied: number; missingRefs: number; to: string } | null>(null)
 
   const targets = (athletes.data ?? []).filter(
     (a) => canPlanFor(a) && a.organization_id === athlete.organization_id && a.status !== 'archived',
@@ -44,20 +45,33 @@ function CopyWeekPanel({
       return setErr('Choisissez un autre athlète ou une autre semaine.')
     }
     try {
-      await copy.mutateAsync({
-        items: workouts, targetAthleteId: targetId, organizationId: athlete.organization_id, shift,
-      })
+      const r = await copy.mutateAsync({ items: workouts, targetAthleteId: targetId, shift })
+      const to = `/athletes/${targetId}/semaine?s=${destMonday}`
+      if (r.missingRefs > 0) return setDone({ ...r, to })
       onClose()
-      navigate(`/athletes/${targetId}/semaine?s=${destMonday}`)
+      navigate(to)
     } catch (x) {
       setErr(errMsg(x))
     }
   }
 
+  if (done) {
+    return (
+      <div role="status" className="space-y-3 rounded-lg border bg-white p-4 text-sm">
+        <p>
+          {done.copied} séance(s) copiée(s). {done.missingRefs} ligne(s) en % n'ont pas de référence chez cet athlète :
+          ajoutez son 1RM ou sa VMA dans l'onglet Références avant l'envoi.
+        </p>
+        <Link to={done.to} onClick={onClose} className="underline">Voir la semaine copiée</Link>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-3 rounded-lg border bg-white p-4 text-sm">
       <p className="text-slate-600">
-        Copie les {workouts.length} séance(s) de cette semaine. Les copies vous appartiennent.
+        Copie les {workouts.length} séance(s) de cette semaine avec leurs exercices. Les copies vous appartiennent.
+        Les charges en % prennent la référence la plus récente de l'athlète de destination.
         Les séances existantes de la destination sont conservées, rien n'est écrasé.
       </p>
       <div className="flex flex-wrap items-end gap-3">

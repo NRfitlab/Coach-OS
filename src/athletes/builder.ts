@@ -105,6 +105,17 @@ export const useUpdateExercise = () =>
     if (error) throw error
   })
 
+/** Met à jour la référence des lignes en %. Une ligne déjà traitée peut l'être de nouveau sans effet. */
+export const useUpdateReferences = () =>
+  useBuilderMutation(async (lines: { id: string; prescription: unknown }[]) => {
+    for (const l of lines) {
+      const { error } = await supabase
+        .from('workout_exercises').update({ prescription: l.prescription }).eq('id', l.id)
+        .select('id').single()
+      if (error) throw error
+    }
+  })
+
 export const useDeleteExercise = () =>
   useBuilderMutation(async (id: string) => {
     const { error } = await supabase.from('workout_exercises').delete().eq('id', id)

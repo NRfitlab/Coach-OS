@@ -102,33 +102,21 @@ export function useDeleteWorkout() {
   })
 }
 
+const CopyResult = z.array(z.object({ copied: z.number(), missing_refs: z.number() })).length(1)
+
+/** Copie complète (blocs, exercices, prescriptions), en une seule opération côté base : tout ou rien. */
 export function useCopyWeek() {
   const queryClient = useQueryClient()
-  const userId = useAuth().session?.user.id
   return useMutation({
-    mutationFn: async (v: {
-      items: Workout[]
-      targetAthleteId: string
-      organizationId: string
-      shift: number
-    }) => {
-      const rows = v.items
-        .filter((w) => w.scheduled_on)
-        .map((w) => ({
-          title: w.title,
-          quality: w.quality,
-          planned_minutes: w.planned_minutes,
-          notes: w.notes,
-          context: w.context,
-          scheduled_on: addDays(w.scheduled_on as string, v.shift),
-          athlete_id: v.targetAthleteId,
-          organization_id: v.organizationId,
-          created_by: userId,
-        }))
-      if (rows.length === 0) throw new Error('Aucune séance à copier.')
-      const { data, error } = await supabase.from('workouts').insert(rows).select('id')
+    mutationFn: async (v: { items: Workout[]; targetAthleteId: string; shift: number }) => {
+      const ids = v.items.filter((w) => w.scheduled_on).map((w) => w.id)
+      if (ids.length === 0) throw new Error('Aucune séance à copier.')
+      const { data, error } = await supabase.rpc('copy_workouts', {
+        p_ids: ids, p_athlete: v.targetAthleteId, p_shift: v.shift,
+      })
       if (error) throw error
-      if (data.length !== rows.length) throw new Error('Copie incomplète.')
+      const [r] = CopyResult.parse(data)
+      return { copied: r.copied, missingRefs: r.missing_refs }
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['workouts'] }),
   })

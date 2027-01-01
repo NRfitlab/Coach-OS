@@ -244,5 +244,10 @@ Migration `20261229000001_6b1_load_basis` (colonne, contrainte, 21 exercices com
 - Page de progression d'un exercice : 1RM de référence en vigueur, meilleur e1RM, et paliers de référence en pointillés sur la courbe e1RM.
 - Proposition seulement si l'e1RM dépasse la référence, sur une série de **10 répétitions ou moins**, lors d'une séance du même jour ou postérieure à la référence, et dans la base de saisie de l'exercice (total ou par haltère).
 - Le coach confirme : ajout d'une ligne `athlete_references` (`estimated`, `epley`, date de la séance, série en note). Jamais de mise à jour automatique ni d'écrasement. Réservé au coach responsable et à l'admin.
-- Les séances envoyées sont figées. Dans le builder, une ligne en % garde sa référence, même modifiée ; seules les lignes créées ensuite prennent la plus récente.
+- Les séances envoyées sont figées. Dans le builder, une ligne en % garde sa référence, même modifiée ; un encart liste les références anciennes ou introuvables et propose de passer aux plus récentes, sur clic du coach.
 - Colonnes `ref_*` et `exercise_*` de `exercise_session_metrics` (migration `20270102000003`). Contrôle : `supabase/checks/6d_reference.sql` (6 lignes « OK »).
+
+### Copie de semaine
+- Fonction `copy_workouts` (migration `20270102000004`, `security invoker`) : copie complète (séance, blocs, exercices, prescriptions), tout ou rien, à l'intérieur d'une organisation.
+- Une ligne en % prend la référence la plus récente de l'athlète de destination ; s'il n'en a pas, le % est conservé et l'écran le signale.
+- Contrôle : `supabase/checks/copie_seances.sql` (10 lignes « OK »).

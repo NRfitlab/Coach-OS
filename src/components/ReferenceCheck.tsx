@@ -50,7 +50,7 @@ export function ReferenceCheck({ athleteId, organizationId, exerciseId, current,
         <div className="space-y-2 border-t pt-3">
           <p>
             Ajouter <strong>{fmt(proposal.kg)} {unit}</strong> comme 1RM estimé, daté du {formatDate(proposal.day)} ?
-            {current && ' L’ancienne valeur reste dans l’historique.'} Les séances envoyées ne changent pas. Les lignes en % déjà écrites gardent leur ancienne référence ; seules les nouvelles lignes utilisent celle-ci.
+            {current && ' L’ancienne valeur reste dans l’historique.'} Les séances envoyées ne changent pas. Les lignes en % déjà écrites gardent leur ancienne référence, que vous pourrez mettre à jour dans chaque séance.
           </p>
           {add.isError && <p role="alert" className="text-red-600">Référence non enregistrée : {errMsg(add.error)}</p>}
           <div className="flex gap-3">
