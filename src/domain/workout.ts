@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 export const QUALITIES = [
-  'strength', 'power', 'running', 'conditioning', 'mobility', 'recovery', 'other',
+  'strength', 'power', 'running', 'conditioning', 'hyrox', 'mobility', 'recovery', 'other',
 ] as const
 export type Quality = (typeof QUALITIES)[number]
 
@@ -10,6 +10,7 @@ export const QUALITY_LABEL: Record<Quality, string> = {
   power: 'Puissance',
   running: 'Course',
   conditioning: 'Conditioning',
+  hyrox: 'Hyrox',
   mobility: 'Mobilité',
   recovery: 'Récupération',
   other: 'Autre',
@@ -20,6 +21,7 @@ export const QUALITY_STYLE: Record<Quality, string> = {
   power: 'bg-red-100 text-red-800',
   running: 'bg-green-100 text-green-800',
   conditioning: 'bg-orange-100 text-orange-800',
+  hyrox: 'bg-amber-100 text-amber-800',
   mobility: 'bg-purple-100 text-purple-800',
   recovery: 'bg-teal-100 text-teal-800',
   other: 'bg-slate-100 text-slate-700',

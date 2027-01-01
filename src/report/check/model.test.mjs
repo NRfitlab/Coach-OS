@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildReport, median, reportFileName, uniqueNames } from '../model.ts'
+import { buildReport, groupOf, median, reportFileName, toItems, uniqueNames } from '../model.ts'
 
 const flat = (s) => s.replace(/[\u00a0\u202f]/g, ' ')
 /** Une séance d'un mouvement. `e` : max estimé d'une série courte ; `low` : d'une série de plus de 10 répétitions. */
@@ -94,4 +94,23 @@ test('noms de fichiers : clairs, valides sous Windows, jamais en double', () => 
   const n = reportFileName('Zoé / "Le:Gall"', '2026-10-07', '2026-12-07')
   assert.equal(n, 'Rapport - Zoé Le Gall - 2026-10-07 au 2026-12-07.pdf')
   assert.deepEqual(uniqueNames(['a.pdf', 'A.pdf', 'b.pdf']), ['a.pdf', 'A (2).pdf', 'b.pdf'])
+})
+test('haut ou bas du corps : famille, sinon muscles principaux', () => {
+  assert.deepEqual([
+    groupOf('horizontal_push', ['chest']), groupOf('hinge', ['lower_back']), groupOf('core', ['abs', 'obliques']), groupOf('carry', ['forearms', 'traps']),
+    groupOf('jump_plyo', ['quadriceps', 'glutes', 'calves']), groupOf('jump_plyo', ['chest', 'triceps']), groupOf('olympic', ['full_body']),
+    groupOf(null, ['lats']), groupOf(null, ['glutes']), groupOf(null, []),
+  ], ['upper', 'lower', 'upper', 'upper', 'lower', 'upper', 'lower', 'upper', 'lower', null])
+})
+test('textes corrigés par le coach : une phrase par ligne, lignes vides et puces retirées', () => {
+  assert.deepEqual(toItems(' Un point \n\n- Deux\n• Trois\n−21 % au squat\n'), ['Un point', 'Deux', 'Trois', '−21 % au squat'])
+})
+test('prochain bloc : vide par défaut, sinon repris tel quel', () => {
+  assert.deepEqual(report([]).nextBlock, { theme: '', period: '' })
+  assert.deepEqual(report([], [], { nextBlock: { theme: 'Force', period: 'Janvier' } }).nextBlock, { theme: 'Force', period: 'Janvier' })
+})
+test('calendrier : un jour par date, deux séances le même jour réunies, hors période ignoré', () => {
+  const m = report([], [session('2026-10-12'), session('2026-10-08'), session('2026-10-12', { assignmentId: 'b', quality: 'hyrox' }), session('2026-10-06')])
+  assert.deepEqual(m.calendar, [{ day: '2026-10-08', qualities: ['strength'] }, { day: '2026-10-12', qualities: ['strength', 'hyrox'] }])
+  assert.equal(m.sessions.total, 3)
 })

@@ -261,12 +261,15 @@ Migration `20261229000001_6b1_load_basis` (colonne, contrainte, 21 exercices com
 - Colonnes `volume_sets`, `primary_muscles`, `secondary_muscles` de `exercise_session_metrics` (migration `20270102000005`). Contrôle : `supabase/checks/6f_volume_puissance.sql` (6 lignes « OK »), qui remplace `6e_volume.sql`.
 
 ### 6f — Rapport de performance
-- Modèle : le rapport client fourni par l'utilisateur (sections, ordre, format 900 × 2512,5 pt), avec la direction artistique du site. Il remplace, pour ce document seulement, D6 : gain médian entre mouvements et tonnage total par semaine y figurent à sa demande.
+- Modèle : le rapport client fourni par l'utilisateur (sections, ordre, largeur 900 pt), avec la direction artistique du site. Décisions du 01/01/2027 : hauteur ajustée au contenu, sur une seule page ; cartes et graphiques agrandis (deux par ligne jusqu'à 8 mouvements, trois au-delà) ; calendrier des séances effectuées. Il remplace, pour ce document seulement, D6 : gain médian entre mouvements et tonnage total par semaine y figurent à sa demande.
 - `/athletes/:id/rapport` (fiche et liste des athlètes) ; période libre jusqu'à 26 semaines. Liste des athlètes : « Rapports de tous les athlètes », un PDF par athlète actif dans un ZIP.
 - `src/report/model.ts` : tous les calculs et textes, sans accès réseau, testés. `ReportDocument.tsx` : une seule mise en page, à l'écran et en PDF. `pdf/` : lit cette mise en page et l'écrit en PDF vectoriel (polices intégrées, texte sélectionnable), sans dépendance.
 - Mouvement affiché : au moins deux séances avec max estimé. Séries de 10 répétitions ou moins si deux séances en ont ; sinon toutes, en point creux. Les autres mouvements sont cités sous la grille.
 - Zone : une série compte une fois, 1 si un de ses muscles est principal, 0,5 s'il est secondaire ; moyenne sur les semaines touchées par la période.
 - Textes d'analyse : règles sur les chiffres seulement. Aucune donnée de la section Sensible n'est lue ni écrite dans le rapport.
-- « Prochain bloc » : non renseigné, aucune donnée de mésocycle.
+- Mouvements en deux catégories, Haut et Bas du corps, triés par gain dans chacune. Familles mixtes (haltérophilie, sauts, portés, gainage) : selon leurs muscles principaux ; le tronc va avec le haut. « À classer » si ni famille ni muscle.
+- « Prochain bloc » : `athletes.next_block_theme` et `next_block_period`, saisis depuis le rapport par l'admin ou le coach responsable.
+- Textes d'analyse corrigeables avant l'export, une phrase par ligne. Ils ne sont pas enregistrés : un texte libre peut contenir une donnée de santé, réservée à la section Sensible.
+- Type de séance `hyrox` (blocs et paramètres du conditioning, plus séries classiques et course continue). Migration `20270102000008`, contrôle `supabase/checks/hyrox_prochain_bloc.sql` (5 lignes « OK »).
 - Toujours sombre (`data-theme="dark"` sur le rapport). Polices du PDF : sous-ensembles d'Inter, Barlow Condensed et JetBrains Mono (licence OFL), générés depuis les paquets @fontsource.
 - Migration `20270102000007`. Contrôle : `supabase/checks/rapport.sql` (6 lignes « OK »).
