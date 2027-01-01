@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { useAuth } from '../auth/context'
+import type { SetMetric } from '../domain/metrics'
 import type { DoneSet } from '../domain/review'
 import { SnapshotSchema, type Snapshot } from '../domain/snapshot'
 import { supabase } from '../lib/supabase'
@@ -78,6 +79,45 @@ export function useAssignmentReview(assignmentId: string | undefined) {
           note: s.note,
         })),
       }
+    },
+  })
+}
+
+const MetricSchema = z.object({
+  line_id: z.string(),
+  set_index: z.number(),
+  is_working: z.boolean().nullable(),
+  load_kg: z.number().nullable(),
+  reps: z.number().nullable(),
+  bodyweight: z.boolean(),
+  e1rm_kg: z.number().nullable(),
+  e1rm_low_reliability: z.boolean().nullable(),
+  tonnage_kg: z.number().nullable(),
+})
+
+/** Métriques des séries d'une assignation, calculées par la base (vue performed_set_metrics, droits via RLS). */
+export function useSetMetrics(assignmentId: string | undefined) {
+  const userId = useAuth().session?.user.id
+  return useQuery({
+    queryKey: ['set-metrics', userId, assignmentId],
+    enabled: !!userId && !!assignmentId,
+    queryFn: async (): Promise<SetMetric[]> => {
+      const { data, error } = await supabase
+        .from('performed_set_metrics')
+        .select('line_id, set_index, is_working, load_kg, reps, bodyweight, e1rm_kg, e1rm_low_reliability, tonnage_kg')
+        .eq('assignment_id', assignmentId!).order('set_index')
+      if (error) throw error
+      return z.array(MetricSchema).parse(data).map((m) => ({
+        lineId: m.line_id,
+        setIndex: m.set_index,
+        isWorking: m.is_working ?? false,
+        loadKg: m.load_kg,
+        reps: m.reps,
+        bodyweight: m.bodyweight,
+        e1rmKg: m.e1rm_kg,
+        lowReliability: m.e1rm_low_reliability ?? false,
+        tonnageKg: m.tonnage_kg,
+      }))
     },
   })
 }
