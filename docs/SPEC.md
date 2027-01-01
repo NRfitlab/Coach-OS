@@ -251,3 +251,11 @@ Migration `20261229000001_6b1_load_basis` (colonne, contrainte, 21 exercices com
 - Fonction `copy_workouts` (migration `20270102000004`, `security invoker`) : copie complète (séance, blocs, exercices, prescriptions), tout ou rien, à l'intérieur d'une organisation.
 - Une ligne en % prend la référence la plus récente de l'athlète de destination ; s'il n'en a pas, le % est conservé et l'écran le signale.
 - Contrôle : `supabase/checks/copie_seances.sql` (10 lignes « OK »).
+
+### 6e — Volume par muscle et tonnage hebdomadaire
+- Page `/athletes/:id/volume` : 4, 8 ou 12 semaines (du lundi, heure locale), semaine en cours signalée.
+- Séries par muscle : principal 1, secondaire 0,5. Mode force seulement, hors échauffement ; puissance, sauts et séries à 0 répétition exclus (le repère de 10 séries vient de la littérature sur l'hypertrophie).
+- Repère de 10 séries affiché en pointillés, sans couleur ni label de jugement.
+- Tonnage par exercice et par semaine, sans total entre exercices ; astérisque si une série n'a pas de charge.
+- Au-delà de 1000 lignes (limite de l'API), message d'erreur plutôt qu'un volume tronqué.
+- Colonnes `volume_sets`, `primary_muscles`, `secondary_muscles` de `exercise_session_metrics` (migration `20270102000005`). Contrôle : `supabase/checks/6e_volume.sql` (6 lignes « OK »).
