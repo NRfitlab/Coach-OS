@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { useAthlete } from '../athletes/api'
 import { useAssignmentReview } from '../athletes/review'
+import { ExerciseMetrics } from '../components/ExerciseMetrics'
 import { ModeBadge } from '../components/ModeBadge'
 import { BLOCK_LABEL } from '../domain/block'
 import { describeLine } from '../domain/describe'
@@ -96,6 +97,8 @@ export default function AssignmentReview() {
           <dd className="text-sm">{r.athleteComment || '—'}</dd>
         </div>
       </dl>
+
+      {done > 0 && <ExerciseMetrics assignmentId={r.id} snapshot={snap} />}
 
       <p className="text-xs text-slate-500">
         Écarts calculés par rapport au prescrit (charges en % recalculées avec la référence figée à l'envoi).

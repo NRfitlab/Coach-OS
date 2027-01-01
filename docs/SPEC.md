@@ -223,3 +223,11 @@ Page `/athletes/:id/liens/:assignmentId` (lien « Réalisé » dans l'écran Lie
 
 ### 6b-1 — Base de saisie de la charge
 Migration `20261229000001_6b1_load_basis` (colonne, contrainte, 21 exercices communs en `per_hand`). Écran athlète : unité « kg par haltère » sur les lignes `per_hand`.
+
+### 6b-2 — Métriques par série
+- Vue `performed_set_metrics` (migration `20270102000001`), `security_invoker` : les droits sont ceux de la personne qui lit. Aucune métrique n'est stockée.
+- Série de travail : mode force ou puissance, hors bloc d'échauffement. e1RM en force seulement ; tonnage en force et en puissance ; conditioning exclu (reps par tour, nombre de tours non saisi par ligne).
+- `exercises.bodyweight` : charge saisie = lest ou assistance (tractions, dips, pompes…). Ni e1RM ni tonnage, suivi en répétitions. Même règle si la ligne est prescrite « poids du corps ».
+- Base de saisie ou caractère unilatéral inconnus (exercice supprimé, ancien snapshot) : pas de tonnage.
+- Page Réalisé : bilan par exercice (meilleur e1RM et sa série, tonnage), sans total entre exercices.
+- Contrôle : `supabase/checks/6b2_metriques.sql`, à coller dans SQL Editor (17 lignes « OK », rien n'est conservé).
